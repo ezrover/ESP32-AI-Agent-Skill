@@ -1,5 +1,22 @@
 # LVGL v9.5 Reference Guide
 
+## Contents
+
+- [Release Timeline](#release-timeline)
+- [New Features Since v9.4](#new-features-since-v94)
+- [Rendering and Graphics](#rendering-and-graphics)
+- [3D Capabilities](#3d-capabilities)
+- [Input Handling Improvements](#input-handling-improvements)
+- [Performance Improvements](#performance-improvements)
+- [Media Support](#media-support)
+- [Bug Fixes (v9.5.0)](#bug-fixes-v950)
+- [Breaking Changes](#breaking-changes)
+- [Deprecations](#deprecations)
+- [ESP32 Specific Notes](#esp32-specific-notes)
+- [Preview/Experimental Features](#previewexperimental-features)
+- [Compatibility Matrix](#compatibility-matrix)
+- [Source Links](#source-links)
+
 > Definitive reference for LVGL v9.5.x series. Released February 18, 2026.
 > Official docs: https://docs.lvgl.io/9.5/
 

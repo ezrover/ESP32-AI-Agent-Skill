@@ -1,5 +1,18 @@
 # LVGL v9.4 Reference
 
+## Contents
+
+- [Release Information](#release-information)
+- [Summary of Changes from v9.3](#summary-of-changes-from-v93)
+- [New Features Added Since v9.3](#new-features-added-since-v93)
+- [Performance Improvements](#performance-improvements)
+- [ESP32 Specific Notes](#esp32-specific-notes)
+- [Architectural Changes from v9.3](#architectural-changes-from-v93)
+- [Bug Fixes (Selected Critical)](#bug-fixes-selected-critical)
+- [Breaking Changes / Migration Notes](#breaking-changes--migration-notes)
+- [Distribution Channels](#distribution-channels)
+- [Sources](#sources)
+
 ## Release Information
 
 | Field | Value |

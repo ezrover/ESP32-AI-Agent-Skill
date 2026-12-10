@@ -1,5 +1,14 @@
 # LVGL v8.3 Widget Reference
 
+## Contents
+
+- [Widget Categories](#widget-categories)
+- [Base Widget](#base-widget)
+- [Core Widgets](#core-widgets)
+- [Extra Widgets](#extra-widgets)
+- [Common Symbols (FontAwesome Subset)](#common-symbols-fontawesome-subset)
+- [Sources](#sources)
+
 > Complete widget documentation for LVGL 8.3.x.
 > All widgets with their key properties, events, parts, and usage patterns.
 

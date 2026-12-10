@@ -1,5 +1,16 @@
 # LVGL Reference Index
 
+## Contents
+
+- [Directory Structure](#directory-structure)
+- [Version Selection Guide](#version-selection-guide)
+- [Version Timeline](#version-timeline)
+- [Migration Guides](#migration-guides)
+- [ESP32 Compatibility Summary](#esp32-compatibility-summary)
+- [Version Folder Contents](#version-folder-contents)
+- [Key Differences Between Major Versions (Summary)](#key-differences-between-major-versions-summary)
+- [External Resources](#external-resources)
+
 > Top-level index for all LVGL version references, migration guides, and ESP32 compatibility notes.
 > Structured for AI agent consumption during ESP32 GUI development tasks.
 
@@ -13,15 +24,8 @@ references/lvgl/
 ├── migration/
 │   ├── v8-to-v9.md                    # Definitive v8 -> v9 migration guide
 │   └── version-matrix.md             # Feature/widget/API matrix across versions
-├── v8.2/                              # v8.2 API reference (if populated)
-├── v8.3/                              # v8.3 API reference (if populated)
-├── v8.4/                              # v8.4 API reference (if populated)
-├── v9.0/                              # v9.0 API reference (if populated)
-├── v9.1/                              # v9.1 API reference (if populated)
-├── v9.2/                              # v9.2 API reference (if populated)
-├── v9.3/                              # v9.3 API reference (if populated)
-├── v9.4/                              # v9.4 API reference (if populated)
-└── v9.5/                              # v9.5 API reference (if populated)
+├── v8.2/ … v9.5/                      # Per-version README.md + api-reference.md
+│                                      # (extra files listed under Version Folder Contents)
 ```
 
 ---
@@ -135,27 +139,19 @@ Migrating an existing project?
 
 ## Version Folder Contents
 
-Each version folder (`v8.2/`, `v8.3/`, etc.) is intended to contain:
+Each version folder holds a `README.md` (version overview, `lv_conf.h` notes, ESP32 guidance) and an `api-reference.md`. Load the folder for the version the project targets.
 
-- API reference summaries for that specific version
-- Widget documentation snapshots
-- Configuration templates (`lv_conf.h` defaults)
-- ESP32-specific notes and tested configurations
-- Known issues and workarounds
-
-### Currently Populated
-
-| Folder | Status | Contents |
-|--------|--------|----------|
-| `v8.2/` | Empty | Placeholder |
-| `v8.3/` | Empty | Placeholder |
-| `v8.4/` | Empty | Placeholder |
-| `v9.0/` | Empty | Placeholder |
-| `v9.1/` | Empty | Placeholder |
-| `v9.2/` | Empty | Placeholder |
-| `v9.3/` | Empty | Placeholder |
-| `v9.4/` | Empty | Placeholder |
-| `v9.5/` | Empty | Placeholder |
+| Folder | Files |
+|--------|-------|
+| `v8.2/` | [README.md](v8.2/README.md), [api-reference.md](v8.2/api-reference.md) |
+| `v8.3/` | [README.md](v8.3/README.md), [api-reference.md](v8.3/api-reference.md), [widgets.md](v8.3/widgets.md) |
+| `v8.4/` | [README.md](v8.4/README.md), [api-reference.md](v8.4/api-reference.md) |
+| `v9.0/` | [README.md](v9.0/README.md), [api-reference.md](v9.0/api-reference.md), [migration-from-v8.md](v9.0/migration-from-v8.md) |
+| `v9.1/` | [README.md](v9.1/README.md), [api-reference.md](v9.1/api-reference.md) |
+| `v9.2/` | [README.md](v9.2/README.md), [api-reference.md](v9.2/api-reference.md) |
+| `v9.3/` | [README.md](v9.3/README.md), [api-reference.md](v9.3/api-reference.md) |
+| `v9.4/` | [README.md](v9.4/README.md), [api-reference.md](v9.4/api-reference.md) |
+| `v9.5/` | [README.md](v9.5/README.md), [api-reference.md](v9.5/api-reference.md), [widgets.md](v9.5/widgets.md), [esp32-integration.md](v9.5/esp32-integration.md) |
 
 ---
 

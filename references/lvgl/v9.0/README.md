@@ -1,5 +1,31 @@
 # LVGL v9.0.x Reference Guide
 
+## Contents
+
+- [Release Information](#release-information)
+- [Critical: v8 to v9 Breaking Changes Summary](#critical-v8-to-v9-breaking-changes-summary)
+- [1. Display Driver Abstraction (CRITICAL CHANGE)](#1-display-driver-abstraction-critical-change)
+- [2. Input Device Abstraction (CRITICAL CHANGE)](#2-input-device-abstraction-critical-change)
+- [3. Type System Changes (CRITICAL)](#3-type-system-changes-critical)
+- [4. API Naming Renames (CRITICAL)](#4-api-naming-renames-critical)
+- [5. Event System Changes](#5-event-system-changes)
+- [6. Observer Pattern (New in v9)](#6-observer-pattern-new-in-v9)
+- [7. Rendering Pipeline (New Architecture)](#7-rendering-pipeline-new-architecture)
+- [8. Widget Changes](#8-widget-changes)
+- [9. Style System Changes](#9-style-system-changes)
+- [10. Layout Engine](#10-layout-engine)
+- [11. Font System](#11-font-system)
+- [12. Image Handling Changes](#12-image-handling-changes)
+- [13. File System Changes](#13-file-system-changes)
+- [14. Memory Management Changes](#14-memory-management-changes)
+- [15. OS / Threading Support (New in v9)](#15-os--threading-support-new-in-v9)
+- [16. lv_conf.h Changes (v8 -> v9)](#16-lv_confh-changes-v8---v9)
+- [17. ESP32 Specific Migration Notes](#17-esp32-specific-migration-notes)
+- [18. Built-in Drivers (New in v9)](#18-built-in-drivers-new-in-v9)
+- [19. Vector Graphics (New in v9)](#19-vector-graphics-new-in-v9)
+- [20. Themes](#20-themes)
+- [Quick Migration Checklist (v8 -> v9)](#quick-migration-checklist-v8---v9)
+
 > Comprehensive reference for LVGL v9.0.x -- the major version jump from v8 to v9.
 > Structured for AI agent consumption during ESP32 firmware development.
 

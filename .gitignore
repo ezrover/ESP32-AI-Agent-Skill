@@ -57,10 +57,7 @@ __pycache__/
 *.pyc
 .claude/
 .pytest_cache/
-.3way-review-shared.txt.pytest_cache/
 scripts/.DS_Store
 references/.DS_Store
 .DS_Store
 **/.DS_Store
-
-.3way-review-shared.txt

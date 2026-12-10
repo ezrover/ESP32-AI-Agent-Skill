@@ -1,5 +1,15 @@
 # LVGL v9.1 API Reference - New and Changed APIs
 
+## Contents
+
+- [New APIs](#new-apis)
+- [Changed APIs](#changed-apis)
+- [New Color Format](#new-color-format)
+- [New Configuration Defines](#new-configuration-defines)
+- [Removed/Deprecated Defines](#removeddeprecated-defines)
+- [VG-Lite Specific APIs](#vg-lite-specific-apis)
+- [Key Behavioral Changes (Non-Breaking)](#key-behavioral-changes-non-breaking)
+
 > **Scope**: APIs added or changed in v9.1.0 compared to v9.0.0
 > **Breaking Changes**: None - all v9.0 APIs remain compatible
 

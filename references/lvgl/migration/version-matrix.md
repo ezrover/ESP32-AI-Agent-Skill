@@ -1,5 +1,16 @@
 # LVGL Version Matrix
 
+## Contents
+
+- [Version Timeline](#version-timeline)
+- [Feature Availability Matrix](#feature-availability-matrix)
+- [Widget Availability Matrix](#widget-availability-matrix)
+- [API Compatibility Across Versions](#api-compatibility-across-versions)
+- [Recommended Version by Use Case](#recommended-version-by-use-case)
+- [Memory Footprint Comparison](#memory-footprint-comparison)
+- [ESP-IDF Compatibility](#esp-idf-compatibility)
+- [Sources](#sources)
+
 > Feature availability, widget support, and API compatibility across LVGL major versions.
 > Use this document to determine which version fits your project requirements.
 

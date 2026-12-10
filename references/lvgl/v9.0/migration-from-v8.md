@@ -1,5 +1,28 @@
 # LVGL v8 to v9 Migration Guide
 
+## Contents
+
+- [Migration Severity: CRITICAL](#migration-severity-critical)
+- [1. Configuration File (lv_conf.h)](#1-configuration-file-lv_confh)
+- [2. Display Driver Migration](#2-display-driver-migration)
+- [3. Input Device Migration](#3-input-device-migration)
+- [4. Type Changes](#4-type-changes)
+- [5. Naming Convention Changes (Find-Replace)](#5-naming-convention-changes-find-replace)
+- [6. Event System Migration](#6-event-system-migration)
+- [7. Widget Migration Examples](#7-widget-migration-examples)
+- [8. Color Format Migration](#8-color-format-migration)
+- [9. Observer Pattern Migration (lv_msg -> lv_observer)](#9-observer-pattern-migration-lv_msg---lv_observer)
+- [10. Memory and Allocation Migration](#10-memory-and-allocation-migration)
+- [11. Tick and Timer Migration](#11-tick-and-timer-migration)
+- [12. Draw Pipeline Migration](#12-draw-pipeline-migration)
+- [13. File Path Migration](#13-file-path-migration)
+- [14. Removed Features](#14-removed-features)
+- [15. Common Compiler Errors and Fixes](#15-common-compiler-errors-and-fixes)
+- [16. Silent Runtime Issues (No Compiler Error)](#16-silent-runtime-issues-no-compiler-error)
+- [17. Complete Minimal ESP32 Example (v9)](#17-complete-minimal-esp32-example-v9)
+- [18. Find-Replace Migration Script](#18-find-replace-migration-script)
+- [Quick Reference Card](#quick-reference-card)
+
 > Detailed migration guide with before/after code examples for every breaking change.
 > Structured for AI agent consumption during ESP32 firmware migration.
 

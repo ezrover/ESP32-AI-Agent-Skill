@@ -1,5 +1,14 @@
 # Waveshare Round/Circular LCD Display Modules
 
+## Contents
+
+- [Quick Reference Table](#quick-reference-table)
+- [Detailed Specifications](#detailed-specifications)
+- [Round Display Controller IC Summary](#round-display-controller-ic-summary)
+- [ESP32 Wiring for Round Displays](#esp32-wiring-for-round-displays)
+- [Software Library Support](#software-library-support)
+- [Use Cases](#use-cases)
+
 > Reference for all Waveshare standalone round and circular display modules.
 > Last updated: 2026-04-13
 

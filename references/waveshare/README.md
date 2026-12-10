@@ -12,10 +12,12 @@ waveshare/
 │   ├── touch-controllers.md           Touch controller ICs
 │   └── interfaces.md                  Hardware interfaces and wiring
 ├── dev-boards/                        ESP32 development boards with integrated displays
-│   └── (board-specific reference files)
+│   └── README.md                      Board index -> per-family board files
 └── lcd-boards/                        Standalone LCD/touch modules
-    └── (module-specific reference files)
+    └── README.md                      Module index -> per-interface display files
 ```
+
+Pick the board or module file from [dev-boards/README.md](dev-boards/README.md) or [lcd-boards/README.md](lcd-boards/README.md).
 
 ## Common Reference Files
 

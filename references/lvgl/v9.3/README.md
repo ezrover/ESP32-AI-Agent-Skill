@@ -1,5 +1,18 @@
 # LVGL v9.3 Reference
 
+## Contents
+
+- [Release Information](#release-information)
+- [Summary of Changes from v9.2](#summary-of-changes-from-v92)
+- [New Features Added Since v9.2](#new-features-added-since-v92)
+- [New Drivers and Platform Support](#new-drivers-and-platform-support)
+- [Architectural Changes](#architectural-changes)
+- [Performance Improvements](#performance-improvements)
+- [ESP32 Specific Notes](#esp32-specific-notes)
+- [Bug Fixes (Selected Critical)](#bug-fixes-selected-critical)
+- [Demos Added](#demos-added)
+- [Sources](#sources)
+
 ## Release Information
 
 | Field | Value |

@@ -1,5 +1,14 @@
 # Waveshare I2C OLED/LCD Display Modules
 
+## Contents
+
+- [Quick Reference Table](#quick-reference-table)
+- [Detailed Specifications](#detailed-specifications)
+- [OLED Controller IC Summary](#oled-controller-ic-summary)
+- [I2C Address Reference](#i2c-address-reference)
+- [ESP32 I2C Wiring Reference](#esp32-i2c-wiring-reference)
+- [Notes](#notes)
+
 > Comprehensive reference for Waveshare standalone I2C and SPI/I2C OLED display modules.
 > Last updated: 2026-04-13
 

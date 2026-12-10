@@ -1,5 +1,17 @@
 # LVGL v9.2.x Reference
 
+## Contents
+
+- [Summary of Changes from v9.1](#summary-of-changes-from-v91)
+- [Release Timeline](#release-timeline)
+- [Breaking Changes](#breaking-changes)
+- [New Features](#new-features)
+- [Performance Improvements](#performance-improvements)
+- [Bug Fixes (Key Highlights)](#bug-fixes-key-highlights)
+- [ESP32-Specific Notes](#esp32-specific-notes)
+- [lv_conf.h Changes (v9.1 -> v9.2)](#lv_confh-changes-v91---v92)
+- [Migration Notes](#migration-notes)
+
 > **Baseline**: v9.1.0 | **Target**: v9.2.0, v9.2.1, v9.2.2
 > **Release Date**: August 26, 2024 (v9.2.0)
 > **Patch Versions**: v9.2.0, v9.2.1 (2024-10-24), v9.2.2 (2024-10-29)

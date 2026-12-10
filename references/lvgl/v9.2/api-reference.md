@@ -1,5 +1,13 @@
 # LVGL v9.2 API Reference - New and Changed APIs
 
+## Contents
+
+- [Breaking API Change: Private Header Separation](#breaking-api-change-private-header-separation)
+- [New APIs](#new-apis)
+- [Changed APIs](#changed-apis)
+- [New Configuration Defines](#new-configuration-defines)
+- [Version-Specific Behavior Quick Reference](#version-specific-behavior-quick-reference)
+
 > **Scope**: APIs added or changed in v9.2.x compared to v9.1.0
 > **Breaking Changes**: `lvgl_private.h` separation (internal struct access requires include)
 

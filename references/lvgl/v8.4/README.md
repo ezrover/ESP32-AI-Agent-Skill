@@ -1,5 +1,20 @@
 # LVGL v8.4 Reference -- Final v8 Series Release
 
+## Contents
+
+- [Release History](#release-history)
+- [New Features in v8.4.0 (vs v8.3.11)](#new-features-in-v840-vs-v8311)
+- [Bug Fixes in v8.4.0](#bug-fixes-in-v840)
+- [Performance Characteristics](#performance-characteristics)
+- [Display Driver Architecture (v8)](#display-driver-architecture-v8)
+- [Widget Catalog (v8.4)](#widget-catalog-v84)
+- [ESP32 Specific Considerations](#esp32-specific-considerations)
+- [Layout System](#layout-system)
+- [GPU Acceleration Support (v8.4)](#gpu-acceleration-support-v84)
+- [What v8.4 Does NOT Have (Added in v9)](#what-v84-does-not-have-added-in-v9)
+- [Recommended lv_conf.h for ESP32 + v8.4](#recommended-lv_confh-for-esp32--v84)
+- [Source References](#source-references)
+
 > **Status**: v8.4.0 is the **last release** in the LVGL v8 series. No further v8.x patches will be issued.
 > The v8 branch is in **maintenance-only** mode. All new development targets v9.x.
 

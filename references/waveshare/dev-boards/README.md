@@ -1,5 +1,12 @@
 # Waveshare ESP32 Development Boards - Complete Index
 
+## Contents
+
+- [File Index](#file-index)
+- [Master Board List](#master-board-list)
+- [Chip Family Quick Reference](#chip-family-quick-reference)
+- [Common Onboard Peripherals](#common-onboard-peripherals)
+
 > Last updated: 2026-04-13
 > Source: Waveshare official product pages and wiki
 

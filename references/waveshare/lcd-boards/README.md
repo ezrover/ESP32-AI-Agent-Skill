@@ -1,5 +1,14 @@
 # Waveshare LCD Display Board Reference
 
+## Contents
+
+- [Reference Files](#reference-files)
+- [Master Display Index](#master-display-index)
+- [Display Controller Quick Lookup](#display-controller-quick-lookup)
+- [Standard Pinout Reference](#standard-pinout-reference)
+- [ESP32 Variant Compatibility](#esp32-variant-compatibility)
+- [Official Resources](#official-resources)
+
 > Comprehensive reference index for all Waveshare standalone LCD, OLED, and E-Paper display modules.
 > Focused on modules commonly used with ESP32 microcontrollers.
 > Last updated: 2026-04-13

@@ -1,5 +1,20 @@
 # LVGL v8.3.x Comprehensive Reference
 
+## Contents
+
+- [1. Release Dates and Patch Versions](#1-release-dates-and-patch-versions)
+- [2. New Features in 8.3 (Changes from 8.2)](#2-new-features-in-83-changes-from-82)
+- [3. New Widgets and Components in 8.3](#3-new-widgets-and-components-in-83)
+- [4. API Changes](#4-api-changes)
+- [5. Display and Input Driver Improvements](#5-display-and-input-driver-improvements)
+- [6. File System Abstraction](#6-file-system-abstraction)
+- [7. Image Decoder](#7-image-decoder)
+- [8. Font Handling](#8-font-handling)
+- [9. ESP32-Specific Notes](#9-esp32-specific-notes)
+- [10. Bug Fixes Across Patch Releases](#10-bug-fixes-across-patch-releases)
+- [11. Configuration Changes in lv_conf.h](#11-configuration-changes-in-lv_confh)
+- [Sources](#sources)
+
 > LVGL (Light and Versatile Graphics Library) version 8.3 release series.
 > 12 releases from v8.3.0 (July 2022) through v8.3.11 (December 2023).
 

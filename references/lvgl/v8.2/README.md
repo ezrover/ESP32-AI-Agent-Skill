@@ -1,5 +1,21 @@
 # LVGL v8.2.x Comprehensive Reference
 
+## Contents
+
+- [1. Release Dates and Patch Versions](#1-release-dates-and-patch-versions)
+- [2. Key Features Introduced in v8.2 (vs v8.1)](#2-key-features-introduced-in-v82-vs-v81)
+- [3. Complete Widget/Object List](#3-complete-widgetobject-list)
+- [4. API Reference Summary](#4-api-reference-summary)
+- [5. Display and Input Driver API](#5-display-and-input-driver-api)
+- [6. Theme and Style System](#6-theme-and-style-system)
+- [7. Memory Management](#7-memory-management)
+- [8. Configuration Options (lv_conf.h)](#8-configuration-options-lv_confh)
+- [9. ESP32 Specific Notes](#9-esp32-specific-notes)
+- [10. Known Limitations and Bugs Fixed](#10-known-limitations-and-bugs-fixed)
+- [11. Breaking Changes from v8.1 to v8.2](#11-breaking-changes-from-v81-to-v82)
+- [Quick Reference: Common Patterns](#quick-reference-common-patterns)
+- [Related Files](#related-files)
+
 > LVGL (Light and Versatile Graphics Library) -- Embedded graphics library for MCUs and MPUs.
 > License: MIT | Language: C99 | Repository: https://github.com/lvgl/lvgl
 

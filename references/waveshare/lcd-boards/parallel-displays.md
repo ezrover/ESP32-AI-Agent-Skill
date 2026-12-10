@@ -1,5 +1,12 @@
 # Waveshare Parallel Interface LCD Display Modules
 
+## Contents
+
+- [Quick Reference Table](#quick-reference-table)
+- [Detailed Specifications](#detailed-specifications)
+- [8080 Parallel Interface Notes](#8080-parallel-interface-notes)
+- [When to Use Parallel vs SPI](#when-to-use-parallel-vs-spi)
+
 > Reference for Waveshare standalone display modules with 8080 parallel and RGB parallel interfaces.
 > Last updated: 2026-04-13
 

@@ -1,5 +1,14 @@
 # Waveshare SPI LCD Display Modules
 
+## Contents
+
+- [Quick Reference Table](#quick-reference-table)
+- [Detailed Specifications](#detailed-specifications)
+- [Controller IC Summary](#controller-ic-summary)
+- [Touch Controller IC Summary](#touch-controller-ic-summary)
+- [ESP32 SPI Wiring Reference](#esp32-spi-wiring-reference)
+- [SPI Communication Notes](#spi-communication-notes)
+
 > Comprehensive reference for all Waveshare standalone SPI-connected LCD display modules.
 > Last updated: 2026-04-13
 

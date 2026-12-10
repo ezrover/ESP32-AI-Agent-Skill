@@ -1,5 +1,17 @@
 # Waveshare E-Paper / E-Ink Display Modules
 
+## Contents
+
+- [Quick Reference Table](#quick-reference-table)
+- [Standard SPI Pinout (All E-Paper Modules)](#standard-spi-pinout-all-e-paper-modules)
+- [Detailed Specifications for Key Modules](#detailed-specifications-for-key-modules)
+- [Color Variant Naming Convention](#color-variant-naming-convention)
+- [ESP32 Wiring Reference](#esp32-wiring-reference)
+- [Operating Environment](#operating-environment)
+- [Refresh Rate Comparison](#refresh-rate-comparison)
+- [Software Notes](#software-notes)
+- [Recommended Modules for ESP32 Projects](#recommended-modules-for-esp32-projects)
+
 > Reference for all Waveshare standalone e-paper display modules with ESP32 compatibility.
 > Last updated: 2026-04-13
 

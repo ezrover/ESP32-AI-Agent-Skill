@@ -1,5 +1,40 @@
 # LVGL v9.4 API Reference -- New and Changed APIs
 
+## Contents
+
+- [glTF 3D Model API (New)](#gltf-3d-model-api-new)
+- [GStreamer API (New)](#gstreamer-api-new)
+- [DRM + EGL Display Driver API (New)](#drm--egl-display-driver-api-new)
+- [OpenGL / EGL API Changes](#opengl--egl-api-changes)
+- [EVE GPU API (New)](#eve-gpu-api-new)
+- [ESP PPA Hardware Accelerator API (New/Refined)](#esp-ppa-hardware-accelerator-api-newrefined)
+- [Arc Label Widget API (New)](#arc-label-widget-api-new)
+- [Translation System API (New)](#translation-system-api-new)
+- [Chart API Changes](#chart-api-changes)
+- [Style API Changes](#style-api-changes)
+- [Observer/Subject API Changes](#observersubject-api-changes)
+- [Display API Changes](#display-api-changes)
+- [OSAL (OS Abstraction) Changes](#osal-os-abstraction-changes)
+- [QR Code API Changes](#qr-code-api-changes)
+- [Roller API Changes](#roller-api-changes)
+- [Tabview API Changes](#tabview-api-changes)
+- [Span API Changes](#span-api-changes)
+- [Scale API Changes](#scale-api-changes)
+- [Image API Changes](#image-api-changes)
+- [Bar API Changes](#bar-api-changes)
+- [Draw API Changes](#draw-api-changes)
+- [Event API Changes](#event-api-changes)
+- [SDL Display API Changes](#sdl-display-api-changes)
+- [System Monitor API Changes](#system-monitor-api-changes)
+- [Font Manager Changes](#font-manager-changes)
+- [FrogFS Support (New)](#frogfs-support-new)
+- [Evdev Changes](#evdev-changes)
+- [NEON Acceleration API](#neon-acceleration-api)
+- [Configuration Defines (New in v9.4 lv_conf.h)](#configuration-defines-new-in-v94-lv_confh)
+- [Deprecated APIs in v9.4](#deprecated-apis-in-v94)
+- [Backward Compatibility](#backward-compatibility)
+- [Sources](#sources)
+
 This document covers APIs that are **new or changed in v9.4.0** compared to v9.3.0. For the full API, see [docs.lvgl.io/9.4](https://docs.lvgl.io/9.4/).
 
 ---

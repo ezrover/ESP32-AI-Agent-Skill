@@ -22,12 +22,14 @@ ALWAYS load the platform pin database. Load other files only when their trigger 
 | `references/esp32/specs.md` | Original ESP32 variant specifics |
 | `references/esp32-s2/specs.md` | ESP32-S2 variant specifics |
 | `references/esp32-s3/specs.md` | ESP32-S3 variant specifics |
+| `references/esp32-c2/specs.md` | ESP32-C2 variant specifics (advisory; scripts do not support C2) |
 | `references/esp32-c3/specs.md` | ESP32-C3 variant specifics |
+| `references/esp32-c5/specs.md` | ESP32-C5 variant specifics (advisory; scripts do not support C5) |
 | `references/esp32-c6/specs.md` | ESP32-C6 variant specifics |
 | `references/esp32-h2/specs.md` | ESP32-H2 variant specifics |
 | `references/esp32-p4/specs.md` | ESP32-P4 variant specifics |
 | `references/lvgl/README.md` | LVGL, display GUI, or UI framework mentioned — then load the version-specific folder |
-| `references/waveshare/README.md` | Waveshare board or display mentioned — then load the specific board/display file |
+| `references/waveshare/README.md` | Waveshare board or display mentioned — then pick the file from `references/waveshare/dev-boards/README.md` (dev boards) or `references/waveshare/lcd-boards/README.md` (standalone display modules) |
 
 ## 2. Hardware Architecture & Chip Families
 

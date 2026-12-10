@@ -1,5 +1,26 @@
 # LVGL v9.3 API Reference -- New and Changed APIs
 
+## Contents
+
+- [XML Declarative UI API (New)](#xml-declarative-ui-api-new)
+- [Display API Changes](#display-api-changes)
+- [Object API Changes](#object-api-changes)
+- [Image API Changes](#image-api-changes)
+- [Input Device API Changes](#input-device-api-changes)
+- [Observer/Subject API Changes](#observersubject-api-changes)
+- [Animation API Changes](#animation-api-changes)
+- [Style API Changes](#style-api-changes)
+- [Widget-Specific API Changes](#widget-specific-api-changes)
+- [Font Manager API (New Architecture)](#font-manager-api-new-architecture)
+- [Memory API Changes](#memory-api-changes)
+- [OS Abstraction Layer (OSAL) Changes](#os-abstraction-layer-osal-changes)
+- [Draw API Changes](#draw-api-changes)
+- [File System Changes](#file-system-changes)
+- [Profiler Changes](#profiler-changes)
+- [Deprecated APIs in v9.3](#deprecated-apis-in-v93)
+- [Configuration Defines (New in lv_conf.h)](#configuration-defines-new-in-lv_confh)
+- [Sources](#sources)
+
 This document covers APIs that are **new or changed in v9.3.0** compared to v9.2.x. For the full API, see [docs.lvgl.io/9.3](https://docs.lvgl.io/9.3/).
 
 ---
