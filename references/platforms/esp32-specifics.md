@@ -15,17 +15,20 @@
 
 ## 1. Hardware Architecture & Chip Families
 
-When advising on hardware selection, apply the following matrix of architectures, wireless protocols, and target use cases:
+When advising on hardware selection, apply the following matrix of architectures, wireless protocols, and target use cases (12 Espressif ESP32-family SoCs):
 
 * **ESP32 (Original):** Dual-core Xtensa LX6, 240 MHz, Wi-Fi 4, BT Classic, BLE 4.2. Best for legacy projects requiring Bluetooth Classic.
-* **ESP32-S2:** Single-core Xtensa LX7, 240 MHz, Wi-Fi 4. Best for ultra-low power and USB OTG/HID.
-* **ESP32-S3 (Performance):** Dual-core Xtensa LX7, 240 MHz, Wi-Fi 4, BLE 5.0. Features Vector instructions for AI/ML and complex GUIs.
-* **ESP32-C2:** Single-core RISC-V, 120 MHz, Wi-Fi 4, BLE 5.0. Cost-sensitive ESP8266 replacements.
+* **ESP32-S2:** Single-core Xtensa LX7, 240 MHz, Wi-Fi 4 (no Bluetooth). Best for ultra-low power and native USB OTG/HID.
+* **ESP32-S3 (Performance):** Dual-core Xtensa LX7, 240 MHz, Wi-Fi 4, BLE 5.0. Features PIE Vector instructions for AI/ML, RGB/I80 LCD, and Octal PSRAM (8 MB N8R8/N16R8 reserves GPIO33–37).
+* **ESP32-C2 (ESP8684):** Single-core RISC-V, 120 MHz, Wi-Fi 4, BLE 5.0. Ultra-low-cost ESP8266 replacement (14 user GPIOs on SiP).
 * **ESP32-C3 (Connectivity):** Single-core RISC-V, 160 MHz, Wi-Fi 4, BLE 5.0. Standard budget IoT node.
-* **ESP32-C5:** Single-core RISC-V, 240 MHz, Dual-band Wi-Fi 6 (2.4/5GHz), BLE 5, Zigbee/Thread.
-* **ESP32-C6:** Single-core RISC-V, 160 MHz, Wi-Fi 6 (2.4GHz), BLE 5.3, Zigbee/Thread. Next-gen Matter/mesh nodes.
-* **ESP32-H2 (Hub/Home):** Single-core RISC-V, 96 MHz, BLE 5.0, Zigbee/Thread. *Crucial Note: No Wi-Fi*.
-* **ESP32-P4 (Powerhouse):** Dual-core RISC-V, 400 MHz. *Crucial Note: No wireless capabilities*. Features H.264 encoding, dual MIPI, and heavy multimedia processing.
+* **ESP32-C5 (Dual-Band):** Single-core HP RISC-V 240 MHz + LP core, **Dual-band Wi-Fi 6 (2.4/5 GHz)**, BLE 5.0, Zigbee/Thread (802.15.4), CAN FD, external PSRAM.
+* **ESP32-C6 (Matter/Mesh):** Single-core HP RISC-V 160 MHz + LP core, Wi-Fi 6 (2.4 GHz), BLE 5.3, Zigbee 3.0 / Thread 1.4. Next-gen Matter/mesh nodes & standard ESP32-P4 wireless co-processor.
+* **ESP32-C61 (Value Wi-Fi 6 + PSRAM):** Single-core RISC-V, 160 MHz, 2.4 GHz Wi-Fi 6, BLE 5.0 (no 802.15.4), **in-package PSRAM**, SDIO 2.0 slave.
+* **ESP32-H2 (802.15.4 Hub/Node):** Single-core RISC-V, 96 MHz, BLE 5.0, Zigbee/Thread (802.15.4). *Crucial Note: No Wi-Fi*.
+* **ESP32-H4 (Ultra-Low-Power BLE 6.0 / 802.15.4):** Dual-core RISC-V, **BLE 5.4 / Bluetooth 6.0** (LE Audio, PAwR), Thread 1.4 / Zigbee 3.0, integrated DC-DC, up to 40 GPIOs. *Crucial Note: No Wi-Fi*.
+* **ESP32-P4 (Multimedia Powerhouse):** Dual-core HP RISC-V 360–400 MHz + LP core, 768 KB SRAM, 16/32 MB in-package PSRAM, 55 GPIOs, H.264, MIPI-CSI/DSI, ISP, PPA, USB 2.0 HS OTG, Ethernet MAC, I3C. *Crucial Note: No wireless on-chip* (pair with ESP32-C6/C5 via ESP-Hosted-MCU).
+* **ESP32-S31 (Next-Gen Wireless Multimedia):** Dual-core RISC-V 320 MHz, Wi-Fi 6 (2.4 GHz), BLE 5.4 (LE Audio) + **Bluetooth Classic (BR/EDR)** + 802.15.4, 8-bit DDR PSRAM (up to 250 MHz), 24-bit RGB LCD, 16-bit DVP, PPA, JPEG, USB 2.0 HS OTG, Gigabit Ethernet MAC.
 
 ---
 
@@ -44,9 +47,11 @@ Understand the complex memory hierarchy managed by the MMU:
 
 ## 3. Peripherals, Timers & Interrupts
 
-### Timers & Watchdogs
-* **GPTimer:** In ESP-IDF v5.0+, the legacy Timer Group is deprecated and replaced by GPTimer (`gptimer.h`). Requires `gptimer_config_t` (clock source, direction, resolution). Operations include `gptimer_start()`, `stop()`, and `set_raw_count()`.
+### Timers, Drivers & Watchdogs (ESP-IDF v5.5 LTS / v6.0)
+* **Modern Driver Requirement (ESP-IDF v6.0):** Legacy peripheral drivers (`driver/adc.h`, `driver/timer.h`, `driver/i2s.h`, `driver/rmt.h`, `driver/pcnt.h`, `driver/mcpwm.h`, `driver/dac.h`) are removed in ESP-IDF v6.0, and legacy `driver/i2c.h` is deprecated/EOL (scheduled for removal in v7.0). Always use modern replacements (`driver/i2c_master.h`, `esp_adc/adc_oneshot.h`, `driver/gptimer.h`, `driver/i2s_std.h`, `driver/rmt_tx.h`, `driver/pulse_cnt.h`, `driver/mcpwm_prelude.h`, `driver/dac_oneshot.h`) and declare explicit `esp_driver_*` / `esp_adc` dependencies in `CMakeLists.txt`. See `references/frameworks-and-ecosystem.md`.
+* **GPTimer:** Replaces legacy Timer Group (`driver/gptimer.h`). Requires `gptimer_config_t` (clock source, direction, resolution). Operations include `gptimer_start()`, `stop()`, and `set_raw_count()`.
 * **Watchdog Timers:** Interrupt WDT (IWDT) monitors CPU stalls from long ISRs. Task WDT (TWDT) triggers if a task fails to yield via `vTaskDelay`.
+* **Default C Library (v6.0):** ESP-IDF v6.0 switches from Newlib to **Picolibc** by default for reduced RAM/flash footprint, and upgrades cryptography to **MbedTLS v4.x + PSA Crypto API**.
 
 ### Interrupt Architecture
 * **Xtensa:** Uses internal Xtensa controller (High-level assembly, Low-level C).
@@ -113,18 +118,29 @@ ADC1 has its own dedicated hardware and works regardless of WiFi state:
 - **GPIO32-39** (Original ESP32)
 
 ### Variants Without This Conflict
-- **ESP32-C3:** Single ADC, always available
-- **ESP32-C6:** Single ADC, always available
+- **ESP32-C2, C5, C6, C61, H2, H4:** Single ADC1 unit (no ADC2), always available
+- **ESP32-P4:** Has ADC1 + ADC2, but no onboard wireless radio — zero RF conflict
+- **ESP32-C3 Note:** `ADC1` (`GPIO0`–`4`) is always Wi-Fi safe, but `GPIO5` (`ADC2_CH0`) conflicts with Wi-Fi and is subject to Silicon Errata `[ADC-183]` (ADC2 DMA/continuous mode unsupported in ESP-IDF). Always use `GPIO0`–`4` for analog inputs on C3.
 
 ---
 
 ## 6. Flash and PSRAM Pin Details
 
-### SPI Flash Pins (GPIO6-11) — NEVER USE
-These pins are hardwired to the SPI flash memory chip inside the module. Using them will immediately crash the ESP32.
+### SPI Flash Pins (Variant-Specific) — NEVER USE
+These pins are hardwired to the SPI flash chip inside the module. Using them will immediately crash the chip:
+- **ESP32:** `GPIO6`–`11`
+- **ESP32-S2 / ESP32-S3:** `GPIO26`–`32`
+- **ESP32-C2 / ESP32-C3:** `GPIO12`–`17`
+- **ESP32-C5:** `GPIO16`–`22` (`GPIO15` for external PSRAM CS)
+- **ESP32-C6:** `GPIO24`–`30` (including `GPIO30` = `SPID`)
+- **ESP32-C61:** `GPIO15`–`21` (plus `GPIO14` on SiP PSRAM variants)
+- **ESP32-H2:** `GPIO15`–`21`
+- **ESP32-H4:** SiP-dependent — verify reserved flash pins in the target module datasheet
+- **ESP32-P4:** Uses dedicated package flash pads (no user GPIOs consumed)
 
-### PSRAM Pins (GPIO16-17) — WROVER Only
-ESP32-WROVER modules include onboard PSRAM that uses GPIO16 and GPIO17.
+### PSRAM Pins
+- **ESP32-WROVER:** `GPIO16` and `GPIO17` are reserved for onboard PSRAM.
+- **ESP32-S3 Octal PSRAM (N8R8 / N16R8):** `GPIO33` (`DQ4`), `GPIO34` (`DQ5`), `GPIO35` (`DQ6`), `GPIO36` (`DQ7`), and `GPIO37` (`DQS/DM`) are **hardwired to Octal PSRAM** — NEVER assign on R8 modules! (Quad PSRAM `R2` modules leave GPIO33–37 free.)
 
 ---
 

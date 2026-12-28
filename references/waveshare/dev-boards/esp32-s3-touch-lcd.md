@@ -433,20 +433,20 @@
 | Type | IPS LCD |
 | Resolution | 480 x 480 |
 | Colors | 262K |
-| Driver IC | ST77916 |
-| Interface | QSPI |
+| Driver IC | ST7701S |
+| Interface | RGB Parallel (3-wire SPI init) |
 
 ### Touch Specifications
 
 | Property | Value |
 |----------|-------|
 | Type | Capacitive |
-| Controller | CST816 |
+| Controller | GT911 |
 | Interface | I2C |
 
 ### Firmware Gotchas
 
-- ST77916 QSPI interface requires 4 data lines -- not standard SPI.
+- ST7701S uses a 16-bit RGB parallel bus (initialized via 3-wire 9-bit SPI) — requires PSRAM for framebuffers.
 - Round display; use circular clipping.
 - Different from the 2.8 (non-C) which uses standard SPI ST7789 at 240x320.
 
@@ -1026,18 +1026,18 @@ Good balance of speed and GPIO usage.
 | Board | Display Size | Resolution |
 |-------|-------------|-----------|
 | Touch-LCD-1.85 | 1.85" | 360x360 |
-| Touch-LCD-2.8C | 2.8" | 480x480 |
 | Touch-LCD-3.49 | 3.49" | 172x640 |
 | Touch-LCD-3.5B | 3.5" | 320x480 |
 | All AMOLED | Various | Various |
 
 ### RGB Parallel Displays (most GPIOs, highest bandwidth)
 
-Required for large/high-resolution displays. Need CH422G IO expander.
+Required for large/high-resolution displays. Most need an IO expander (CH422G on 4" and larger).
 
 | Board | Display Size | Resolution | IO Expander |
 |-------|-------------|-----------|-------------|
 | Touch-LCD-2.1 | 2.1" | 480x480 | Varies |
+| Touch-LCD-2.8C | 2.8" | 480x480 | Varies |
 | Touch-LCD-4 | 4.0" | 480x480 | CH422G |
 | Touch-LCD-4.3 | 4.3" | 800x480 | CH422G |
 | Touch-LCD-5 | 5.0" | 800x480 | CH422G |

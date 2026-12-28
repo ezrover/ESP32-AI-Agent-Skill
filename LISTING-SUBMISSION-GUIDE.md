@@ -51,7 +51,7 @@ This is a **3-step web form** (not a GitHub PR):
 - **Link to plugin** (required): `https://github.com/ezrover/ESP32-AI-Agent-Skill`
 - **Plugin homepage**: `https://github.com/ezrover/ESP32-AI-Agent-Skill` (can be same as repo if no separate docs site)
 - **Plugin name** (required): `ESP32-AI-Agent-Skill`
-- **Plugin description** (required): Expert ESP32 embedded systems plugin for Claude Code and Cowork. Provides chip selection guidance across 9 ESP32 variants (ESP32, S2, S3, C3, C6, H2, C5, P4, C61), GPIO pin validation with anti-bricking safety checks (strapping pins, flash-connected pins, ADC2/WiFi conflicts), Arduino and ESP-IDF code generation, LVGL v8.2-v9.5 UI reference docs, and 60+ Waveshare board pinouts. Includes 50 automated tests. The first hardware/embedded Claude Code plugin.
+- **Plugin description** (required): Expert ESP32 embedded systems plugin for Claude Code and Cowork. Provides chip selection guidance across 12 ESP32 variants (ESP32, S2, S3, C2, C3, C5, C6, C61, H2, H4, P4, S31), GPIO pin validation across 11 variants with anti-bricking safety checks (strapping pins, flash-connected pins, S3 Octal PSRAM GPIO33–37, ADC2/WiFi conflicts), modern Arduino v3.x and ESP-IDF v5.5/v6.0 code generation, LVGL v8.2–v9.6 UI reference docs, and 70+ Waveshare board docs (pinout tables for selected S3/C6 boards; feature summaries for Camera/E-Paper/General and P4/C5, with P4/C5 linking Waveshare Wiki schematics for pinouts). The first hardware/embedded Claude Code plugin.
 - **Example use cases** (required): Provide 3-5 concrete examples showing user prompts and what the plugin does. Format: `Example 1: "prompt" — what happens`
 
 ### Step 3: Submission details
@@ -78,7 +78,7 @@ This is a **3-step web form** (not a GitHub PR):
 ### README table entry (add under the Plugins table)
 
 ```markdown
-| [ESP32-AI-Agent-Skill](https://github.com/ezrover/ESP32-AI-Agent-Skill) | | Expert ESP32 embedded systems plugin — chip selection across 9 variants, GPIO validation with anti-bricking safety, Arduino/ESP-IDF code gen, LVGL v8–v9.5 refs, 60+ Waveshare board pinouts. Install: `claude /install-plugin https://github.com/ezrover/ESP32-AI-Agent-Skill` |
+| [ESP32-AI-Agent-Skill](https://github.com/ezrover/ESP32-AI-Agent-Skill) | | Expert ESP32 embedded systems plugin — chip selection across 12 SoCs (11 validated), GPIO validation with anti-bricking safety, Arduino v3.x / ESP-IDF v5.5–v6.0 code gen, LVGL v8–v9.6 refs, 70+ Waveshare boards. Install: `claude /install-plugin https://github.com/ezrover/ESP32-AI-Agent-Skill` |
 ```
 
 ### Commands
@@ -110,12 +110,12 @@ Adds [ESP32-AI-Agent-Skill](https://github.com/ezrover/ESP32-AI-Agent-Skill) to 
 ## Description
 
 A Claude Code plugin for ESP32 embedded systems development:
-- Chip selection guidance across 9 ESP32 variants (ESP32, S2, S3, C3, C6, C2, C5, H2, P4)
-- GPIO pin validation with anti-bricking safety checks (strapping pins, flash pins, ADC2/WiFi conflicts)
-- Code generation for Arduino and ESP-IDF frameworks
-- LVGL reference docs (v8.2–v9.5) with migration guides
-- 60+ Waveshare board pinout tables
-- 50 automated tests, MIT licensed
+- Chip selection guidance across 12 ESP32 SoCs (ESP32, S2, S3, C2, C3, C5, C6, C61, H2, H4, P4, S31; 11 validated in scripts)
+- GPIO pin validation with anti-bricking safety checks (strapping pins, flash pins, S3 Octal PSRAM, ADC2/WiFi conflicts)
+- Modern code generation for Arduino v3.x and ESP-IDF v5.5/v6.0
+- LVGL reference docs (v8.2–v9.6) with migration guides
+- 70+ Waveshare board docs
+- Comprehensive automated test suite, MIT licensed
 
 Install: `claude /install-plugin https://github.com/ezrover/ESP32-AI-Agent-Skill`
 EOF
@@ -132,7 +132,7 @@ EOF
 ### Entry to add
 
 ```markdown
-- [ESP32-AI-Agent-Skill](https://github.com/ezrover/ESP32-AI-Agent-Skill) by [ezrover](https://github.com/ezrover) - Expert ESP32 embedded systems plugin with chip selection across 9 variants, GPIO pin validation (anti-bricking safety checks for strapping pins, flash pins, ADC2/WiFi conflicts), Arduino and ESP-IDF code generation, LVGL v8.2–v9.5 reference docs, and 60+ Waveshare board pinouts.
+- [ESP32-AI-Agent-Skill](https://github.com/ezrover/ESP32-AI-Agent-Skill) by [ezrover](https://github.com/ezrover) - Expert ESP32 embedded systems plugin with chip selection across 12 SoCs (11 validated), GPIO pin validation (anti-bricking safety checks for strapping pins, flash pins, S3 Octal PSRAM, ADC2/WiFi conflicts), modern Arduino v3.x and ESP-IDF v5.5/v6.0 code generation, LVGL v8.2–v9.6 reference docs, and 70+ Waveshare board docs.
 ```
 
 ### Commands
@@ -154,7 +154,7 @@ gh pr create \
 Adds ESP32-AI-Agent-Skill — a Claude Code plugin for ESP32 embedded systems development with GPIO validation, code generation, and hardware reference docs.
 
 **Repo:** https://github.com/ezrover/ESP32-AI-Agent-Skill
-**License:** MIT | **Tests:** 50 automated tests
+**License:** MIT | **Tests:** 100+ automated tests
 EOF
 )"
 ```
@@ -170,7 +170,7 @@ EOF
 ### Entry to add
 
 ```markdown
-- [ESP32-AI-Agent-Skill](https://github.com/ezrover/ESP32-AI-Agent-Skill) - ESP32 embedded systems expert with chip selection across 9 variants, GPIO validation with anti-bricking safety checks, Arduino/ESP-IDF code generation, LVGL v8–v9.5 references, and 60+ Waveshare board pinouts.
+- [ESP32-AI-Agent-Skill](https://github.com/ezrover/ESP32-AI-Agent-Skill) - ESP32 embedded systems expert with chip selection across 12 SoCs (11 validated), GPIO validation with anti-bricking safety checks, modern Arduino v3.x / ESP-IDF v5.5–v6.0 code generation, LVGL v8–v9.6 references, and 70+ Waveshare board docs.
 ```
 
 ### Commands
@@ -195,8 +195,8 @@ Adds ESP32-AI-Agent-Skill — the first hardware/embedded systems plugin in this
 
 - GPIO pin validation with safety checks preventing hardware damage
 - Code generation for Arduino and ESP-IDF
-- 9 ESP32 variants, LVGL UI, 60+ Waveshare boards
-- MIT licensed, 50 automated tests
+- 12 ESP32 SoCs (11 validated), LVGL v8–v9.6 UI, 70+ Waveshare boards
+- MIT licensed, 100+ automated tests
 
 **Repo:** https://github.com/ezrover/ESP32-AI-Agent-Skill
 EOF
@@ -213,7 +213,7 @@ EOF
 ### Table entry
 
 ```markdown
-| [ESP32-AI-Agent-Skill](https://github.com/ezrover/ESP32-AI-Agent-Skill) | ESP32 embedded systems — chip selection, GPIO validation with anti-bricking safety, Arduino/ESP-IDF code gen, LVGL v8–v9.5 refs, 60+ Waveshare pinouts |
+| [ESP32-AI-Agent-Skill](https://github.com/ezrover/ESP32-AI-Agent-Skill) | ESP32 embedded systems — chip selection (12 SoCs / 11 validated), GPIO validation with anti-bricking safety, Arduino v3.x / ESP-IDF v5.5–v6.0 code gen, LVGL v8–v9.6 refs, 70+ Waveshare boards |
 ```
 
 ### Commands
@@ -232,7 +232,7 @@ git push origin add-esp32-skill
 gh pr create \
   --title "Add ESP32-AI-Agent-Skill" \
   --body "$(cat <<'EOF'
-Adds ESP32-AI-Agent-Skill — embedded systems skill with GPIO validation, code generation, and hardware reference documentation for 9 ESP32 variants.
+Adds ESP32-AI-Agent-Skill — embedded systems skill with GPIO validation, code generation, and hardware reference documentation for 12 ESP32 SoCs (11 validated).
 
 https://github.com/ezrover/ESP32-AI-Agent-Skill
 EOF
@@ -280,7 +280,7 @@ gh pr create \
 ### Entry
 
 ```markdown
-- ✨ **[ESP32-AI-Agent-Skill](https://github.com/ezrover/ESP32-AI-Agent-Skill)** - ESP32 embedded systems plugin with chip selection across 9 variants, GPIO validation with anti-bricking safety, Arduino/ESP-IDF code gen, LVGL v8–v9.5 refs, and 60+ Waveshare board pinouts.
+- ✨ **[ESP32-AI-Agent-Skill](https://github.com/ezrover/ESP32-AI-Agent-Skill)** - ESP32 embedded systems plugin with chip selection across 12 SoCs (11 validated), GPIO validation with anti-bricking safety, modern Arduino v3.x / ESP-IDF v5.5–v6.0 code gen, LVGL v8–v9.6 refs, and 70+ Waveshare boards.
 ```
 
 ### Commands
@@ -298,7 +298,7 @@ git push origin add-esp32-plugin
 
 gh pr create \
   --title "Add ESP32-AI-Agent-Skill" \
-  --body "Adds ESP32-AI-Agent-Skill — first embedded/hardware plugin. GPIO validation, code gen, 9 ESP32 variants. https://github.com/ezrover/ESP32-AI-Agent-Skill"
+  --body "Adds ESP32-AI-Agent-Skill — first embedded/hardware plugin. GPIO validation, code gen, 12 ESP32 SoCs. https://github.com/ezrover/ESP32-AI-Agent-Skill"
 ```
 
 ---
@@ -320,11 +320,11 @@ Feature request: Add ESP32 embedded systems skill
 ## Suggestion
 
 Add an ESP32 embedded systems skill covering:
-- Chip selection across 9 ESP32 variants
+- Chip selection across 12 ESP32 SoCs (11 validated in scripts)
 - GPIO pin validation with anti-bricking safety checks
-- Arduino and ESP-IDF code generation
-- LVGL v8.2–v9.5 reference documentation
-- 60+ Waveshare board pinout tables
+- Modern Arduino v3.x and ESP-IDF v5.5/v6.0 code generation
+- LVGL v8.2–v9.6 reference documentation
+- 70+ Waveshare board references
 
 The skill is open source (MIT) and available as a Claude Code plugin:
 https://github.com/ezrover/ESP32-AI-Agent-Skill
@@ -343,7 +343,7 @@ Save this as `submit-all-listings.sh` and run after installing `gh`:
 set -e
 
 REPO_URL="https://github.com/ezrover/ESP32-AI-Agent-Skill"
-PLUGIN_DESC="ESP32 embedded systems plugin — chip selection across 9 variants, GPIO validation with anti-bricking safety, Arduino/ESP-IDF code gen, LVGL v8–v9.5 refs, 60+ Waveshare board pinouts"
+PLUGIN_DESC="ESP32 embedded systems plugin — chip selection across 12 SoCs (11 validated), GPIO validation with anti-bricking safety, Arduino v3.x / ESP-IDF v5.5–v6.0 code gen, LVGL v8–v9.6 refs, 70+ Waveshare boards"
 
 # List of repos to fork and PR
 declare -A REPOS

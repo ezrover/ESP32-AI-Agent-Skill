@@ -33,7 +33,12 @@ Comprehensive reference for display controller ICs found across Waveshare ESP32 
 | ST7701S | 480x480 | 24-bit RGB | RGB (SPI init) | Round/square LCD | No |
 | EK9716B | 1024x600 | 24-bit RGB | RGB | Large panels (7"+) | No |
 | JD9365 | 800x1280 | 24-bit RGB | MIPI-DSI | Large portrait panels | No |
+| EK79007 | 1024x600 | 24-bit RGB | MIPI-DSI / RGB | 7" HD panels (ESP32-P4/S3) | No |
 | NV3041A | 480x272 | 16/18-bit | QSPI, 8080 | Small-mid TFTs | Yes |
+| CO5300 | 466x466 | 16/24-bit | QSPI | Round AMOLED (1.32"/1.43"/1.75") | Yes |
+| SH8601 | 368x448 | 16/24-bit | QSPI | Rectangular AMOLED (1.8") | Yes |
+| ST77916 | 360x360 | 16-bit | QSPI | Round IPS LCD (1.85" / Knob 1.8") | Yes |
+| AXS15231B | 172x640 / 320x480 | 16-bit | QSPI | Bar & 3.5" LCD (integrated touch) | Yes |
 
 ---
 
@@ -407,7 +412,7 @@ Round display controller from GalaxyCore. Found on Waveshare 1.28" round LCD mod
 
 ### Overview
 
-RGB interface LCD controller from GalaxyCore. Found on Waveshare 3.4"-4.0" square (480x480) displays. Uses SPI only for initialization; pixel data is streamed via RGB parallel interface.
+RGB interface LCD controller from GalaxyCore for 480x480 RGB panels (Waveshare's current 4.0" `ESP32-S3-Touch-LCD-4`/`4B` boards use `ST7701S` instead). Uses SPI only for initialization; pixel data is streamed via RGB parallel interface.
 
 ### Specifications
 
@@ -482,9 +487,9 @@ RGB interface LCD controller from Sitronix. Found on Waveshare round and square 
 ### Waveshare Products
 
 Found in:
-- ESP32-S3-Touch-LCD-1.28 (round, 240x240 variant uses different controller)
-- ESP32-S3-LCD-1.47 (some variants)
-- Various 480x480 square and round modules
+- ESP32-S3-Touch-LCD-2.1 (480x480 round RGB)
+- ESP32-S3-Touch-LCD-2.8C (480x480 round RGB)
+- ESP32-S3-Touch-LCD-4 / 4B (480x480 square RGB)
 
 ### LVGL Integration
 
@@ -594,11 +599,15 @@ QSPI uses 4 data lines simultaneously, achieving 4x throughput of standard SPI:
 | ILI9341 | 2.4" Touch LCD, 2.8" Touch LCD, 3.2" Touch LCD |
 | ILI9488 | 3.5" Touch LCD (SPI), 3.5" RPi LCD |
 | GC9A01 | 1.28" Round LCD |
-| GC9503 | ESP32-S3-Touch-LCD-4.0 |
-| ST7701S | ESP32-S3-Touch-LCD-1.28 (round 480x480), various 480x480 |
+| ST7701S | ESP32-S3-Touch-LCD-2.1, ESP32-S3-Touch-LCD-2.8C (480x480 RGB), ESP32-S3-Touch-LCD-4/4B |
 | EK9716B | ESP32-S3-Touch-LCD-7.0 |
-| JD9365 | ESP32-P4-NANO, ESP32-P4 boards with 7"+ MIPI panels |
+| JD9365 | ESP32-P4-NANO, ESP32-P4-WIFI6-Touch-LCD-10.1 (800x1280 MIPI-DSI) |
+| EK79007 | ESP32-P4-WIFI6-Touch-LCD-7B (1024x600 MIPI-DSI), 7" RGB/DSI panels |
 | NV3041A | ESP32-S3 compact QSPI display modules |
+| CO5300 | ESP32-S3/C6-Touch-AMOLED-1.32, 1.43, 1.75, 2.16 (QSPI AMOLED) |
+| SH8601 | ESP32-S3/C6/C5-Touch-AMOLED-1.8 (368x448 QSPI AMOLED) |
+| ST77916 | ESP32-S3-Touch-LCD-1.85 (360x360 QSPI), ESP32-S3-Knob-Touch-LCD-1.8 |
+| AXS15231B | ESP32-S3-Touch-LCD-3.49 (172x640 bar), 3.5" QSPI integrated touch panels |
 
 ---
 
@@ -615,7 +624,12 @@ QSPI uses 4 data lines simultaneously, achieving 4x throughput of standard SPI:
 | ST7701S | RGB panel driver | RGB panel driver | `esp_lcd_st7701` | RGB+SPI init |
 | EK9716B | RGB panel driver | RGB panel driver | `esp_lcd_ek9716b` | RGB |
 | JD9365 | N/A | MIPI-DSI driver | `esp_lcd_jd9365` | MIPI-DSI |
+| EK79007 | N/A | MIPI-DSI driver | `esp_lcd_ek79007` | MIPI-DSI |
 | NV3041A | Custom QSPI | QSPI driver | `esp_lcd_nv3041a` | QSPI/8080 |
+| CO5300 | Custom QSPI | QSPI AMOLED (`esp_lvgl_port`) | `esp_lcd_co5300` / `esp_lcd_sh8601` | QSPI |
+| SH8601 | Custom QSPI | QSPI AMOLED (`esp_lvgl_port`) | `esp_lcd_sh8601` | QSPI |
+| ST77916 | Custom QSPI | QSPI driver (`esp_lvgl_port`) | `esp_lcd_st77916` | QSPI |
+| AXS15231B | Custom QSPI | QSPI driver (`esp_lvgl_port`) | `esp_lcd_axs15231b` | QSPI |
 
 ### Common LVGL Buffer Strategies by Interface
 

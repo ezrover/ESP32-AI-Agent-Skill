@@ -24,7 +24,7 @@ references/lvgl/
 ├── migration/
 │   ├── v8-to-v9.md                    # Definitive v8 -> v9 migration guide
 │   └── version-matrix.md             # Feature/widget/API matrix across versions
-├── v8.2/ … v9.5/                      # Per-version README.md + api-reference.md
+├── v8.2/ … v9.6/                      # Per-version README.md + api-reference.md
 │                                      # (extra files listed under Version Folder Contents)
 ```
 
@@ -36,25 +36,25 @@ references/lvgl/
 
 ```
 Starting a new ESP32 GUI project?
-├── ESP32-S3 or ESP32-P4 (with PSRAM)?
-│   └── Use v9.5 (latest stable, full feature set)
-├── ESP32 original with PSRAM?
-│   └── Use v9.5 (good fit with PSRAM for buffers)
-├── ESP32-C3/C6/H2 (no PSRAM)?
-│   └── Use v8.4 (lower memory footprint)
+├── ESP32-S3, ESP32-P4, or ESP32-S31 (with PSRAM)?
+│   └── Use v9.6 (latest stable & final v9 release — 18–25% faster SW renderer, Kconfig SoT)
+├── ESP32 original / S2 / C5 / C61 with PSRAM?
+│   └── Use v9.6 (PSRAM covers v9 draw/heap budgets)
+├── ESP32-C3/C6/H2/H4 (no PSRAM)?
+│   └── Use v8.4 (lower memory footprint) or v9.6 with small partial buffers
 ├── Need maximum community examples/tutorials?
 │   └── Start with v8.3 (most content available)
-└── Need GPU acceleration or vector graphics?
-    └── Use v9.5 (only option with draw pipeline + ThorVG)
+└── Need GPU/PPA acceleration or vector graphics?
+    └── Use v9.6 (draw pipeline, ESP32-P4 PPA, ThorVG)
 
 Migrating an existing project?
 ├── Currently on v7?
-│   └── Migrate directly to v9.5 (skip v8)
+│   └── Migrate directly to v9.6 (skip v8)
 ├── Currently on v8 and working fine?
-│   ├── Need v9 features? → Migrate to v9.5
+│   ├── Need v9 features? → Migrate to v9.6
 │   └── No new needs? → Stay on v8.4
-└── Currently on v9.0-v9.4?
-    └── Upgrade to v9.5 (backward compatible within v9)
+└── Currently on v9.0-v9.5?
+    └── Upgrade to v9.6 (backward compatible within v9; note public headers & Kconfig updates)
 ```
 
 ---
@@ -62,16 +62,13 @@ Migrating an existing project?
 ## Version Timeline
 
 ```
-2020    2021        2022        2023        2024                    2025
- |       |           |           |           |                       |
- v7.0   v8.0       v8.3        v8.3.9      v9.0  v9.1  v9.2       v9.5
- May    Jun         Jul         Aug         Jan   Mar   Aug        Feb
-        |                                   |                       |
-        v7.9                                v8.4                   v9.4
-        Jan                                 Mar                    Oct
-                                                  |
-                                                 v9.3
-                                                 Jun
+2020    2021        2022        2023        2024              2025              2026
+ |       |           |           |           |                 |                 |
+ v7.0   v8.0       v8.3        v8.3.9      v9.0  v9.1  v9.2   v9.3   v9.4       v9.5   v9.6 / v9.6.1
+ May    Jun         Jul         Aug         Jan   Mar   Aug    Jun    Oct        Feb    Sep  / Dec
+        |                                   |
+        v7.9                                v8.4
+        Jan                                 Mar
 ```
 
 ### Major Version Eras
@@ -80,7 +77,7 @@ Migrating an existing project?
 |-----|----------|--------|---------------------|
 | v7 era | 7.0 - 7.9 | May 2020 - Jan 2021 | Legacy style system, basic layout |
 | v8 era | 8.0 - 8.4 | Jun 2021 - Mar 2024 | Flexbox/grid, CSS-like styles, mature ecosystem |
-| v9 era | 9.0 - 9.5+ | Jan 2024 - present | New driver API, draw pipeline, observer, built-in drivers |
+| v9 era | 9.0 - 9.6 | Jan 2024 - Dec 2026 | New driver API, draw pipeline, observer, Kconfig SoT, 18–25% faster SW renderer (v9.6 final v9 minor) |
 
 ---
 
@@ -97,7 +94,7 @@ Migrating an existing project?
 |------|-----|-----------------|--------------------|-----------------| 
 | v8.3 | v8.4 | None | N/A | Trivial (recompile) |
 | v8.x | v9.0+ | Major | `lv_api_map_v8.h` (partial) | 2-5 days typical |
-| v9.x | v9.y | None | N/A | Trivial (recompile) |
+| v9.x | v9.y | Minor (v9.6 removes `LV_CONF_MINIMAL` and deprecates private `src/` includes; `lv_obj_find_by_id` deprecated since v9.3) | N/A | Low (check Kconfig & public headers) |
 | v7.x | v9.x | Extreme | `lv_api_map_v7.h` + `v8.h` | 5-10 days typical |
 
 ---
@@ -109,29 +106,33 @@ Migrating an existing project?
 | ESP32 Chip | PSRAM | Recommended LVGL | Rationale |
 |-----------|-------|------------------|-----------|
 | ESP32 (original) | None | v8.4 | RAM too limited for v9 |
-| ESP32 (original) | 4MB+ | v9.5 | PSRAM compensates for v9 RAM usage |
+| ESP32 (original) | 4MB+ | v9.6 | PSRAM compensates for v9 RAM usage |
 | ESP32-S2 | None | v8.4 | 320KB RAM, too tight for v9 |
-| ESP32-S2 | 2MB+ | v9.5 | Viable with PSRAM |
-| ESP32-S3 | 2-8MB | v9.5 | Ideal target for v9 |
+| ESP32-S2 | 2MB+ | v9.6 | Viable with PSRAM |
+| ESP32-S3 | 2-8MB | v9.6 | Ideal target for v9 (word-by-word SW blend boost) |
 | ESP32-C3 | None | v8.4 | No PSRAM, 400KB RAM |
-| ESP32-C5 | None | v8.4 | Limited RAM, no PSRAM |
-| ESP32-C6 | None | v8.4 or v9.5 | 512KB RAM, monitor usage |
-| ESP32-H2 | None | v8.4 | 320KB RAM, BLE-focused chip |
-| ESP32-P4 | Up to 32MB | v9.5 | Best ESP32 for GUI workloads |
+| ESP32-C5 | 4-8MB | v9.6 | 240 MHz + external PSRAM handles v9.6 cleanly |
+| ESP32-C5 | None | v8.4 | 384KB RAM without PSRAM |
+| ESP32-C6 | None | v8.4 or v9.6 | 512KB RAM, monitor usage with small partial buffers |
+| ESP32-C61 | SiP PSRAM | v9.6 | In-package PSRAM supports v9.6 |
+| ESP32-H2 / H4 | None | v8.4 | Low-power BLE/802.15.4 chips |
+| ESP32-P4 | 16-32MB | v9.6 | Best ESP32 for GUI workloads (MIPI-DSI + PPA) |
+| ESP32-S31 | DDR PSRAM | v9.6 | Dual-core 320 MHz + PPA + 24-bit RGB LCD |
 
 ### ESP-IDF Version Compatibility
 
-| LVGL | ESP-IDF 4.4 | ESP-IDF 5.0 | ESP-IDF 5.1 | ESP-IDF 5.2+ |
-|------|:-----------:|:-----------:|:-----------:|:------------:|
-| v8.3/v8.4 | Yes | Yes | Yes | Yes |
-| v9.0-v9.2 | Yes | Yes | Yes | Yes |
+| LVGL | ESP-IDF 4.4 | ESP-IDF 5.1–5.4 | ESP-IDF 5.5 LTS | ESP-IDF 6.0 |
+|------|:-----------:|:---------------:|:---------------:|:-----------:|
+| v8.3/v8.4 | Yes | Yes | Yes | Partial (check legacy driver deps) |
+| v9.0-v9.2 | Yes | Yes | Yes | Upgrade to v9.6 |
 | v9.3-v9.5 | No | Yes | Yes | Yes |
+| v9.6 | No | Yes | **Recommended** | **Recommended** (native Kconfig SoT) |
 
 ### Integration Methods for ESP32
 
-1. **ESP Component Registry** (recommended for ESP-IDF): Add `lvgl/lvgl` to `idf_component.yml`
-2. **esp_lvgl_port**: Official ESP-IDF LVGL port with driver integration (supports v8 and v9)
-3. **PlatformIO**: Add to `platformio.ini` lib_deps
+1. **ESP Component Registry** (recommended for ESP-IDF): Add `lvgl/lvgl: "^9.6.0"` to `idf_component.yml`
+2. **esp_lvgl_port (^2.9.3)**: Official ESP-IDF LVGL port with FreeRTOS locking, driver integration, and ESP32-P4 PPA rotation (supports v8 and v9)
+3. **PlatformIO (`pioarduino`)**: Add `lvgl/lvgl@^9.6.0` to `platformio.ini` `lib_deps` with `pioarduino/platform-espressif32`
 4. **Arduino Library Manager**: Search "lvgl" in Library Manager
 5. **Git submodule**: Manual integration into project
 
@@ -152,6 +153,7 @@ Each version folder holds a `README.md` (version overview, `lv_conf.h` notes, ES
 | `v9.3/` | [README.md](v9.3/README.md), [api-reference.md](v9.3/api-reference.md) |
 | `v9.4/` | [README.md](v9.4/README.md), [api-reference.md](v9.4/api-reference.md) |
 | `v9.5/` | [README.md](v9.5/README.md), [api-reference.md](v9.5/api-reference.md), [widgets.md](v9.5/widgets.md), [esp32-integration.md](v9.5/esp32-integration.md) |
+| `v9.6/` | [README.md](v9.6/README.md), [api-reference.md](v9.6/api-reference.md), [esp32-integration.md](v9.6/esp32-integration.md) |
 
 ---
 
@@ -191,7 +193,8 @@ Each version folder holds a `README.md` (version overview, `lv_conf.h` notes, ES
 
 | Resource | URL | Description |
 |----------|-----|-------------|
-| LVGL Official Docs (latest) | https://docs.lvgl.io/master/ | v9.6 development docs |
+| LVGL Official Docs (v9.6 stable) | https://docs.lvgl.io/9.6/ | Latest v9.6 stable release docs |
+| LVGL Official Docs (master) | https://docs.lvgl.io/master/ | Next-gen development docs |
 | LVGL v8.3 Docs | https://docs.lvgl.io/8.3/ | Last major v8 docs |
 | LVGL GitHub | https://github.com/lvgl/lvgl | Source code and releases |
 | LVGL Forum | https://forum.lvgl.io/ | Community support |

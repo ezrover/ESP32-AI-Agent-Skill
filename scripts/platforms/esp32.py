@@ -4,8 +4,14 @@ ESP32 platform implementation for GPIO configuration.
 This module provides the concrete Esp32Platform class that implements the
 Platform ABC for ESP32 GPIO validation and code generation.
 
-Supports variants: esp32, esp32s2, esp32s3, esp32c3, esp32c6
-Supports modules: WROOM (flash only), WROVER (with PSRAM)
+Supports variants (11):
+    esp32, esp32s2, esp32s3, esp32c2, esp32c3, esp32c5,
+    esp32c6, esp32c61, esp32h2, esp32h4, esp32p4
+Supports modules:
+    WROOM (flash / quad PSRAM), WROVER (ESP32 PSRAM), OCTAL_PSRAM (ESP32-S3 N8R8/N16R8)
+
+Generated ESP-IDF code targets modern ESP-IDF v5.5 LTS & v6.0 driver APIs
+(driver/i2c_master.h, esp_adc/adc_oneshot.h, explicit CMake component hints).
 
 Python 3.9+ compatible. Uses only standard library modules.
 """
@@ -25,83 +31,186 @@ from .base import (
 
 # Flash SPI pins per variant (see _get_flash_pins())
 _FLASH_PINS_ESP32: Set[int] = {6, 7, 8, 9, 10, 11}
-_FLASH_PINS_ESP32C3: Set[int] = {12, 13, 14, 15, 16, 17}
-_FLASH_PINS_ESP32C6: Set[int] = {24, 25, 26, 27, 28, 29}
 _FLASH_PINS_ESP32S2: Set[int] = {26, 27, 28, 29, 30, 31, 32}
 _FLASH_PINS_ESP32S3: Set[int] = {26, 27, 28, 29, 30, 31, 32}
+_FLASH_PINS_ESP32C2: Set[int] = {12, 13, 14, 15, 16, 17}
+_FLASH_PINS_ESP32C3: Set[int] = {12, 13, 14, 15, 16, 17}
+_FLASH_PINS_ESP32C5: Set[int] = {16, 17, 18, 19, 20, 21, 22}
+_FLASH_PINS_ESP32C6: Set[int] = {24, 25, 26, 27, 28, 29, 30}
+_FLASH_PINS_ESP32C61: Set[int] = {15, 16, 17, 18, 19, 20, 21}
+_FLASH_PINS_ESP32H2: Set[int] = {15, 16, 17, 18, 19, 20, 21}
+_FLASH_PINS_ESP32H4: Set[int] = set()   # SiP-dependent; consult module datasheet
+_FLASH_PINS_ESP32P4: Set[int] = set()   # Uses dedicated package flash pads
 
-# Strapping pins per variant (see _get_strapping_pin_set())
-_STRAPPING_PINS_ESP32_SET: Set[int] = {0, 2, 5, 12, 15}
-_STRAPPING_PINS_ESP32S2_SET: Set[int] = {0, 45, 46}
-_STRAPPING_PINS_ESP32S3_SET: Set[int] = {0, 3, 45, 46}
-_STRAPPING_PINS_ESP32C3_SET: Set[int] = {2, 8, 9}
-_STRAPPING_PINS_ESP32C6_SET: Set[int] = {4, 5, 8, 9, 15}
+_FLASH_PINS_BY_VARIANT: Dict[str, Set[int]] = {
+    "esp32": _FLASH_PINS_ESP32,
+    "esp32s2": _FLASH_PINS_ESP32S2,
+    "esp32s3": _FLASH_PINS_ESP32S3,
+    "esp32c2": _FLASH_PINS_ESP32C2,
+    "esp32c3": _FLASH_PINS_ESP32C3,
+    "esp32c5": _FLASH_PINS_ESP32C5,
+    "esp32c6": _FLASH_PINS_ESP32C6,
+    "esp32c61": _FLASH_PINS_ESP32C61,
+    "esp32h2": _FLASH_PINS_ESP32H2,
+    "esp32h4": _FLASH_PINS_ESP32H4,
+    "esp32p4": _FLASH_PINS_ESP32P4,
+}
 
 # Per-variant GPIO count (max GPIO number + 1)
 _GPIO_COUNT: Dict[str, int] = {
-    "esp32": 40,     # GPIO0-39
-    "esp32s2": 47,   # GPIO0-46
-    "esp32s3": 49,   # GPIO0-48
-    "esp32c3": 22,   # GPIO0-21
-    "esp32c6": 31,   # GPIO0-30
+    "esp32": 40,      # GPIO0-39
+    "esp32s2": 47,    # GPIO0-46 (excluding silicon gap 22-25)
+    "esp32s3": 49,    # GPIO0-48 (excluding silicon gap 22-25)
+    "esp32c2": 21,    # GPIO0-20
+    "esp32c3": 22,    # GPIO0-21
+    "esp32c5": 29,    # GPIO0-28
+    "esp32c6": 31,    # GPIO0-30
+    "esp32c61": 30,   # GPIO0-29
+    "esp32h2": 28,    # GPIO0-27
+    "esp32h4": 40,    # GPIO0-39
+    "esp32p4": 55,    # GPIO0-54
 }
 
-# Per-variant ADC2 GPIOs (conflict with WiFi)
+# Per-variant silicon GPIO gaps (numbers within 0..max_gpio that do not exist)
+_NON_EXISTENT_GPIOS: Dict[str, Set[int]] = {
+    "esp32s2": {22, 23, 24, 25},
+    "esp32s3": {22, 23, 24, 25},
+}
+
+# Per-variant LEDC PWM channel limits
+_MAX_PWM_CHANNELS: Dict[str, int] = {
+    "esp32": 16,      # 8 high-speed + 8 low-speed
+    "esp32s2": 8,     # 8 low-speed
+    "esp32s3": 8,     # 8 low-speed
+    "esp32c2": 6,     # 6 low-speed
+    "esp32c3": 6,     # 6 low-speed
+    "esp32c5": 6,     # 6 low-speed
+    "esp32c6": 6,     # 6 low-speed
+    "esp32c61": 6,    # 6 low-speed
+    "esp32h2": 6,     # 6 low-speed
+    "esp32h4": 6,     # 6 low-speed
+    "esp32p4": 8,     # 8 low-speed
+}
+
+# Per-variant ADC2 GPIOs (conflict with WiFi — ESP32/S2/S3 plus ESP32-C3 GPIO5 [Errata ADC-183])
 _ADC2_GPIOS: Dict[str, Set[int]] = {
     "esp32": {0, 2, 4, 12, 13, 14, 15, 25, 26, 27},
     "esp32s2": {11, 12, 13, 14, 15, 16, 17, 18, 19, 20},
     "esp32s3": {11, 12, 13, 14, 15, 16, 17, 18, 19, 20},
-    "esp32c3": set(),   # C3 has single ADC unit, no WiFi conflict
-    "esp32c6": set(),   # C6 has single ADC unit, no WiFi conflict
+    "esp32c2": set(),   # Single ADC1 unit, no WiFi conflict
+    "esp32c3": {5},     # GPIO5 is ADC2_CH0 (WiFi conflict + Silicon Errata ADC-183)
+    "esp32c5": set(),   # Single ADC1 unit, no WiFi conflict
+    "esp32c6": set(),   # Single ADC1 unit, no WiFi conflict
+    "esp32c61": set(),  # Single ADC1 unit, no WiFi conflict
+    "esp32h2": set(),   # Single ADC1 unit, no WiFi
+    "esp32h4": set(),   # No WiFi
+    "esp32p4": set(),   # No onboard wireless radio (ADC2 on GPIO49-54 is WiFi-free)
 }
 
-# Per-variant PSRAM pins (reserved on WROVER modules only)
+# Per-variant PSRAM pins (when PSRAM module type applies)
+# - esp32 + WROVER/QUAD_PSRAM/OCTAL_PSRAM: GPIO16-17
+# - esp32s3 + OCTAL_PSRAM (N4R8/N8R8/N16R8/N32R8): GPIO33-37 (DQ4-DQ7, DQS/DM)
+# - esp32c5 + any PSRAM (R2/R4/R8/WROVER): GPIO15 (SPICS1)
+# - esp32c61 + any PSRAM (SiP PSRAM): GPIO14
 _PSRAM_PINS: Dict[str, Set[int]] = {
     "esp32": {16, 17},
-    "esp32s2": set(),   # PSRAM uses dedicated pins on S2
-    "esp32s3": set(),   # PSRAM uses dedicated pins on S3
-    "esp32c3": set(),   # No PSRAM support
-    "esp32c6": set(),   # No PSRAM support
+    "esp32s2": set(),
+    "esp32s3": {33, 34, 35, 36, 37},
+    "esp32c2": set(),
+    "esp32c3": set(),
+    "esp32c5": {15},
+    "esp32c6": set(),
+    "esp32c61": {14},
+    "esp32h2": set(),
+    "esp32h4": set(),
+    "esp32p4": set(),   # Dedicated in-package Hex/Octal PSRAM pads
 }
 
 # Per-variant input-only pins (no output, no internal pulls)
+# Note: GPIO46 is input-only on ESP32-S2, but bidirectional (I/O/T strapping) on ESP32-S3.
 _INPUT_ONLY_PINS: Dict[str, Set[int]] = {
     "esp32": {34, 35, 36, 37, 38, 39},
     "esp32s2": {46},    # GPIO46 is input-only on S2
-    "esp32s3": {46},    # GPIO46 is input-only on S3
-    "esp32c3": set(),   # All GPIO bidirectional on C3
-    "esp32c6": set(),   # All GPIO bidirectional on C6
+    "esp32s3": set(),   # GPIO46 is bidirectional (I/O/T) strapping pin on S3
+    "esp32c2": set(),
+    "esp32c3": set(),
+    "esp32c5": set(),
+    "esp32c6": set(),
+    "esp32c61": set(),
+    "esp32h2": set(),
+    "esp32h4": set(),
+    "esp32p4": set(),
 }
 
-# Per-module non-exposed pins (exist in silicon but not bonded out on the module)
+# Per-module non-exposed pins (exist in silicon or unbonded on WROOM/WROVER-32 modules)
 _NON_EXPOSED_PINS: Dict[str, Set[int]] = {
-    "WROOM": {20, 24, 28, 29, 30, 31, 37, 38},   # Not bonded on WROOM-32
-    "WROVER": {20, 24, 28, 29, 30, 31, 37, 38},  # Same for WROVER-32
+    "WROOM": {20, 24, 28, 29, 30, 31, 37, 38},
+    "WROVER": {20, 24, 28, 29, 30, 31, 37, 38},
 }
+
+# Authoritative module alias normalization map (imported by platforms/__init__.py)
+_MODULE_ALIASES: Dict[str, str] = {
+    "WROOM": "WROOM",
+    "WROOM32": "WROOM",
+    "WROOM-32": "WROOM",
+    "WROOM1": "WROOM",
+    "WROOM-1": "WROOM",
+    "N4": "WROOM",
+    "N8": "WROOM",
+    "N16": "WROOM",
+    "N32": "WROOM",
+    "WROVER": "WROVER",
+    "WROVER32": "WROVER",
+    "WROVER-32": "WROVER",
+    "WROVER-B": "WROVER",
+    "WROVER-E": "WROVER",
+    "QUAD_PSRAM": "QUAD_PSRAM",
+    "QUAD-PSRAM": "QUAD_PSRAM",
+    "N4R2": "QUAD_PSRAM",
+    "N8R2": "QUAD_PSRAM",
+    "N16R2": "QUAD_PSRAM",
+    "N8R4": "QUAD_PSRAM",
+    "N16R4": "QUAD_PSRAM",
+    "R2": "QUAD_PSRAM",
+    "R4": "QUAD_PSRAM",
+    "OCTAL_PSRAM": "OCTAL_PSRAM",
+    "OCTAL-PSRAM": "OCTAL_PSRAM",
+    "OCTAL": "OCTAL_PSRAM",
+    "N4R8": "OCTAL_PSRAM",
+    "N8R8": "OCTAL_PSRAM",
+    "N16R8": "OCTAL_PSRAM",
+    "N32R8": "OCTAL_PSRAM",
+    "R8": "OCTAL_PSRAM",
+}
+
+_NO_WIFI_VARIANTS: Set[str] = {"esp32h2", "esp32h4"}
 
 
 class Esp32Platform(Platform):
     """
     Concrete Platform implementation for ESP32 GPIO.
 
-    Provides complete GPIO pin database for all 40 GPIO pins (GPIO0-GPIO39),
-    peripheral group definitions for SPI, I2C, and UART, and validation
-    logic for detecting conflicts, reserved pins, and electrical constraints.
+    Provides the GPIO pin database for the selected variant (count per
+    _GPIO_COUNT minus _NON_EXISTENT_GPIOS), peripheral group definitions for
+    SPI, I2C, and UART, and validation logic for detecting conflicts,
+    reserved pins, and electrical constraints.
 
-    Supports ESP32, ESP32-S2, ESP32-S3, ESP32-C3, and ESP32-C6 variants.
-    Supports WROOM (flash only) and WROVER (with PSRAM) modules.
+    Supports all 11 ESP32 variants: esp32, esp32s2, esp32s3, esp32c2,
+    esp32c3, esp32c5, esp32c6, esp32c61, esp32h2, esp32h4, and esp32p4.
+    Supports WROOM, WROVER, QUAD_PSRAM (N8R2/N8R4), and OCTAL_PSRAM (N8R8/N16R8) modules.
 
     Key ESP32-specific constraints:
-    - GPIO6-11: Flash SPI pins - NEVER use
-    - GPIO16-17: PSRAM on WROVER modules - reserved if WROVER
-    - GPIO34-39: Input-only pins - no output, no internal pulls
-    - GPIO0, 2, 5, 12, 15: Strapping pins - restricted with warnings
-    - ADC2 (GPIO0,2,4,12-15,25-27): Unusable when WiFi active
+    - Flash SPI pins (variant-specific) - NEVER use
+    - PSRAM pins: GPIO16-17 (ESP32 WROVER/PSRAM), GPIO33-37 (ESP32-S3 OCTAL_PSRAM),
+      GPIO15 (ESP32-C5 PSRAM), GPIO14 (ESP32-C61 PSRAM)
+    - Input-only pins: GPIO34-39 (ESP32), GPIO46 (ESP32-S2)
+    - Strapping pins (variant-specific) - restricted with warnings
+    - ADC2/WiFi conflicts on ESP32, S2, S3, and C3 GPIO5 (Errata ADC-183)
 
     Attributes:
         name: Always "esp32" for ESP32 family.
-        variant: One of "esp32", "esp32s2", "esp32s3", "esp32c3", "esp32c6".
-        module: One of "WROOM" or "WROVER".
+        variant: One of the 11 supported ESP32 variant identifiers.
+        module: One of "WROOM", "WROVER", "QUAD_PSRAM", or "OCTAL_PSRAM".
 
     Example:
         >>> platform = Esp32Platform("esp32", "esp32", "WROOM")
@@ -124,8 +233,8 @@ class Esp32Platform(Platform):
 
         Args:
             name: Platform identifier, should be "esp32".
-            variant: ESP32 variant - "esp32", "esp32s2", "esp32s3", "esp32c3", or "esp32c6".
-            module: Module type - "WROOM" or "WROVER". Defaults to "WROOM".
+            variant: One of the 11 supported ESP32 variants.
+            module: Module type - "WROOM", "WROVER", "QUAD_PSRAM", or "OCTAL_PSRAM". Defaults to "WROOM".
         """
         if module is None:
             module = "WROOM"
@@ -137,11 +246,18 @@ class Esp32Platform(Platform):
         """Build the complete pin database for the current ESP32 variant."""
         pins = {}
         gpio_count = _GPIO_COUNT.get(self.variant, 40)
+        non_existent = self._get_non_existent_gpios()
 
         for gpio_num in range(gpio_count):
+            if gpio_num in non_existent:
+                continue
             pins[gpio_num] = self._create_pin(gpio_num)
 
         return pins
+
+    def _get_non_existent_gpios(self) -> Set[int]:
+        """Get silicon GPIO gap numbers that do not exist on this variant."""
+        return _NON_EXISTENT_GPIOS.get(self.variant, set())
 
     def _get_input_only_pins(self) -> Set[int]:
         """Get input-only pins for the current variant."""
@@ -149,11 +265,30 @@ class Esp32Platform(Platform):
 
     def _get_psram_pins(self) -> Set[int]:
         """Get PSRAM-reserved pins for the current variant."""
-        return _PSRAM_PINS.get(self.variant, _PSRAM_PINS["esp32"])
+        return _PSRAM_PINS.get(self.variant, set())
+
+    def _is_psram_reserved(self, gpio_num: int, module: Optional[str] = None) -> bool:
+        """Check whether a GPIO is reserved by PSRAM for the current variant and module."""
+        mod = (module or self.module or "WROOM").upper().strip()
+        mod = _MODULE_ALIASES.get(mod, mod)
+        psram_pins = self._get_psram_pins()
+        if gpio_num not in psram_pins:
+            return False
+        if self.variant == "esp32":
+            return mod in ("WROVER", "QUAD_PSRAM", "OCTAL_PSRAM")
+        if self.variant == "esp32s3":
+            return mod == "OCTAL_PSRAM"
+        if self.variant in ("esp32c5", "esp32c61"):
+            return mod in ("WROVER", "QUAD_PSRAM", "OCTAL_PSRAM")
+        return False
+
+    def _get_max_pwm_channels(self) -> int:
+        """Get the maximum hardware LEDC PWM channel count for this variant."""
+        return _MAX_PWM_CHANNELS.get(self.variant, 6)
 
     def _get_adc2_gpios(self) -> Set[int]:
         """Get ADC2 GPIOs for the current variant."""
-        return _ADC2_GPIOS.get(self.variant, _ADC2_GPIOS["esp32"])
+        return _ADC2_GPIOS.get(self.variant, set())
 
     def _get_gpio_count(self) -> int:
         """Get the number of GPIOs for the current variant."""
@@ -162,7 +297,7 @@ class Esp32Platform(Platform):
     def _get_non_exposed_pins(self) -> Set[int]:
         """Get pins not bonded out on the current module (base ESP32 only)."""
         if self.variant == "esp32":
-            return _NON_EXPOSED_PINS.get(self.module or "WROOM", set())
+            return _NON_EXPOSED_PINS.get(self.module or "WROOM", _NON_EXPOSED_PINS["WROOM"])
         return set()
 
     def _create_pin(self, gpio_num: int) -> Pin:
@@ -172,12 +307,11 @@ class Esp32Platform(Platform):
 
         # Determine capabilities based on pin type
         input_only_pins = self._get_input_only_pins()
-        psram_pins = self._get_psram_pins()
         non_exposed = self._get_non_exposed_pins()
         is_input_only = gpio_num in input_only_pins
         flash_pins = self._get_flash_pins()
         is_reserved = (gpio_num in flash_pins
-                       or (gpio_num in psram_pins and self.module == "WROVER")
+                       or self._is_psram_reserved(gpio_num)
                        or gpio_num in non_exposed)
         can_output = not is_input_only and not is_reserved
         can_input = not is_reserved
@@ -194,7 +328,7 @@ class Esp32Platform(Platform):
         # ADC channel
         adc_channel = self._get_adc_channel(gpio_num)
 
-        # DAC channel (only GPIO25 and GPIO26 on original ESP32)
+        # DAC channel (ESP32 GPIO25/26, ESP32-S2 GPIO17/18)
         dac_channel = self._get_dac_channel(gpio_num)
 
         # Touch channel
@@ -245,13 +379,19 @@ class Esp32Platform(Platform):
         if gpio_num in flash_pins:
             return ("reserved", "Flash SPI bus - never use")
 
-        # PSRAM pins - reserved on WROVER, free on WROOM
-        psram_pins = self._get_psram_pins()
-        if gpio_num in psram_pins:
-            if self.module == "WROVER":
-                return ("reserved", "PSRAM SPI on WROVER modules")
-            # On WROOM, these are free
-            return ("free", None)
+        # PSRAM pins - reserved when module uses PSRAM on this variant
+        if self._is_psram_reserved(gpio_num):
+            if self.variant == "esp32s3":
+                return ("reserved", "Octal PSRAM (DQ4-DQ7/DQS) on N4R8/N8R8/N16R8 modules")
+            if self.variant == "esp32c5":
+                return ("reserved", "External PSRAM SPICS1 on ESP32-C5")
+            if self.variant == "esp32c61":
+                return ("reserved", "In-package SiP PSRAM pin on ESP32-C61")
+            return ("reserved", "PSRAM SPI on WROVER/PSRAM modules")
+
+        # ESP32-C2 GPIO11 is typically unbonded on SiP flash variants
+        if self.variant == "esp32c2" and gpio_num == 11:
+            return ("restricted", "Typically unbonded on SiP flash variants")
 
         # Input-only pins - restricted (limited capability)
         input_only_pins = self._get_input_only_pins()
@@ -283,11 +423,28 @@ class Esp32Platform(Platform):
                 boot_states = {0: "input_pullup", 45: "input_pulldown", 46: "input_pulldown"}
             elif "s3" in variant_lower:
                 boot_states = {0: "input_pullup", 3: "input_pullup", 45: "input_pulldown", 46: "input_pulldown"}
-            elif "c3" in variant_lower:
+            elif variant_lower == "esp32c2":
+                boot_states = {8: "input_floating", 9: "input_pullup"}
+            elif variant_lower == "esp32c3":
                 boot_states = {2: "input_pullup", 8: "input_pulldown", 9: "input_pullup"}
-            elif "c6" in variant_lower:
+            elif variant_lower == "esp32c5":
+                boot_states = {2: "input_floating", 3: "input_floating", 7: "input_floating",
+                              25: "input_floating", 26: "input_floating",
+                              27: "input_pullup", 28: "input_pullup"}
+            elif variant_lower == "esp32c6":
                 boot_states = {4: "input_pulldown", 5: "input_pulldown", 8: "input_pulldown",
                               9: "input_pullup", 15: "input_pulldown"}
+            elif variant_lower == "esp32c61":
+                boot_states = {3: "input_floating", 4: "input_floating", 7: "input_floating",
+                              8: "input_floating", 9: "input_pullup"}
+            elif variant_lower == "esp32h2":
+                boot_states = {2: "input_floating", 3: "input_floating", 8: "input_floating",
+                              9: "input_pullup", 25: "input_floating"}
+            elif variant_lower == "esp32h4":
+                boot_states = {13: "input_floating", 14: "input_pullup"}
+            elif variant_lower == "esp32p4":
+                boot_states = {34: "input_floating", 35: "input_pullup", 36: "input_floating",
+                              37: "input_floating", 38: "input_floating"}
             else:
                 boot_states = {}
             if gpio_num in boot_states:
@@ -301,11 +458,16 @@ class Esp32Platform(Platform):
 
     def _get_dac_channel(self, gpio_num: int) -> Optional[str]:
         """Get DAC channel for a GPIO if available."""
-        # Only original ESP32 has DAC on GPIO25 and GPIO26
+        # Original ESP32 (GPIO25/26) and ESP32-S2 (GPIO17/18) have built-in 8-bit DACs
         if self.variant == "esp32":
             if gpio_num == 25:
                 return "DAC1"
             if gpio_num == 26:
+                return "DAC2"
+        elif self.variant == "esp32s2":
+            if gpio_num == 17:
+                return "DAC1"
+            if gpio_num == 18:
                 return "DAC2"
         return None
 
@@ -322,7 +484,8 @@ class Esp32Platform(Platform):
             # ESP32-S2/S3: Touch on GPIO1-14
             touch_map = {i: f"TOUCH{i}" for i in range(1, 15)}
         else:
-            # ESP32-C3/C6 do not have touch capability
+            # C2/C3/C5/C6/C61/H2 lack touch hardware; P4/H4 touch maps are
+            # intentionally omitted here pending target header channel tables
             touch_map = {}
         return touch_map.get(gpio_num)
 
@@ -346,10 +509,14 @@ class Esp32Platform(Platform):
         if gpio_num in flash_pins:
             notes.append("Flash SPI - DO NOT USE")
 
-        psram_pins = self._get_psram_pins()
-        if gpio_num in psram_pins:
-            if self.module == "WROVER":
-                notes.append("PSRAM SPI on WROVER - DO NOT USE")
+        if self._is_psram_reserved(gpio_num):
+            if self.variant == "esp32s3":
+                notes.append("Octal PSRAM (N8R8/N16R8) - DO NOT USE")
+            else:
+                notes.append("PSRAM SPI - DO NOT USE")
+
+        if self.variant == "esp32c2" and gpio_num == 11:
+            notes.append("Typically unbonded on SiP flash variants")
 
         input_only_pins = self._get_input_only_pins()
         if gpio_num in input_only_pins:
@@ -378,8 +545,7 @@ class Esp32Platform(Platform):
         if gpio_num in flash_pins:
             conflicts.append("FLASH_SPI")
 
-        psram_pins = self._get_psram_pins()
-        if gpio_num in psram_pins and self.module == "WROVER":
+        if self._is_psram_reserved(gpio_num):
             conflicts.append("PSRAM_SPI")
 
         uart0_group = self._groups.get("UART0")
@@ -433,21 +599,35 @@ class Esp32Platform(Platform):
                 is_fixed=False, enabled_by=None,
                 notes="Conventional pins on S2/S3; any GPIO works via GPIO matrix"
             )
-        elif "c3" in variant_lower:
-            # ESP32-C3 (GPIO0-21)
+        elif variant_lower in ("esp32c2", "esp32c3"):
+            # ESP32-C2 (GPIO0-20) / ESP32-C3 (GPIO0-21)
             groups["SPI2"] = PeripheralGroup(
                 name="SPI2", protocol="spi",
                 pins={"MOSI": 7, "MISO": 2, "SCLK": 6, "CS0": 10},
                 is_fixed=False, enabled_by=None,
-                notes="Default SPI2 pins on C3. All remappable."
+                notes=f"Default SPI2 pins on {self.variant}. All remappable."
             )
             groups["I2C"] = PeripheralGroup(
                 name="I2C", protocol="i2c",
                 pins={"SDA": 8, "SCL": 9},
                 is_fixed=False, enabled_by=None,
-                notes="Conventional pins on C3; any GPIO works via GPIO matrix"
+                notes=f"Conventional pins on {self.variant}; any usable GPIO works via GPIO matrix"
             )
-        elif "c6" in variant_lower:
+        elif variant_lower == "esp32c5":
+            # ESP32-C5 (GPIO0-28)
+            groups["SPI2"] = PeripheralGroup(
+                name="SPI2", protocol="spi",
+                pins={"MOSI": 7, "MISO": 2, "SCLK": 6, "CS0": 10},
+                is_fixed=False, enabled_by=None,
+                notes="Default SPI2 pins on C5. All remappable."
+            )
+            groups["I2C"] = PeripheralGroup(
+                name="I2C", protocol="i2c",
+                pins={"SDA": 4, "SCL": 5},
+                is_fixed=False, enabled_by=None,
+                notes="Conventional I2C pins on C5; any usable GPIO works via GPIO matrix"
+            )
+        elif variant_lower == "esp32c6":
             # ESP32-C6 (GPIO0-30)
             groups["SPI2"] = PeripheralGroup(
                 name="SPI2", protocol="spi",
@@ -461,22 +641,70 @@ class Esp32Platform(Platform):
                 is_fixed=False, enabled_by=None,
                 notes="Conventional pins on C6; any GPIO works via GPIO matrix"
             )
+        elif variant_lower == "esp32c61":
+            # ESP32-C61 (GPIO0-29) — disjoint SPI2 and I2C defaults
+            groups["SPI2"] = PeripheralGroup(
+                name="SPI2", protocol="spi",
+                pins={"MOSI": 7, "MISO": 2, "SCLK": 6, "CS0": 8},
+                is_fixed=False, enabled_by=None,
+                notes="Default SPI2 pins on C61. All remappable."
+            )
+            groups["I2C"] = PeripheralGroup(
+                name="I2C", protocol="i2c",
+                pins={"SDA": 22, "SCL": 23},
+                is_fixed=False, enabled_by=None,
+                notes="Non-overlapping I2C pins on C61; any usable GPIO works via GPIO matrix"
+            )
+        elif variant_lower in ("esp32h2", "esp32h4"):
+            # ESP32-H2 (GPIO0-27) / ESP32-H4 (GPIO0-39)
+            groups["SPI2"] = PeripheralGroup(
+                name="SPI2", protocol="spi",
+                pins={"MOSI": 5, "MISO": 0, "SCLK": 4, "CS0": 1},
+                is_fixed=False, enabled_by=None,
+                notes=f"Default SPI2 pins on {self.variant}. All remappable."
+            )
+            groups["I2C"] = PeripheralGroup(
+                name="I2C", protocol="i2c",
+                pins={"SDA": 10, "SCL": 11},
+                is_fixed=False, enabled_by=None,
+                notes=f"Conventional I2C pins on {self.variant}; any usable GPIO works via GPIO matrix"
+            )
+        elif variant_lower == "esp32p4":
+            # ESP32-P4 (GPIO0-54) — disjoint SPI2 and I2C defaults
+            groups["SPI2"] = PeripheralGroup(
+                name="SPI2", protocol="spi",
+                pins={"MOSI": 11, "MISO": 12, "SCLK": 13, "CS0": 14},
+                is_fixed=False, enabled_by=None,
+                notes="Remappable SPI2 pins on ESP32-P4 via GPIO matrix."
+            )
+            groups["I2C"] = PeripheralGroup(
+                name="I2C", protocol="i2c",
+                pins={"SDA": 7, "SCL": 8},
+                is_fixed=False, enabled_by=None,
+                notes="Conventional I2C pins on ESP32-P4; any GPIO works via GPIO matrix (also has I3C)"
+            )
 
-        # UART0 - variant-specific USB serial pins
-        if variant_lower == "esp32":
-            uart0_pins = {"TX": 1, "RX": 3}
-        elif "s2" in variant_lower or "s3" in variant_lower:
-            uart0_pins = {"TX": 43, "RX": 44}
-        elif "c6" in variant_lower:
-            uart0_pins = {"TX": 16, "RX": 17}
-        else:  # c3
-            uart0_pins = {"TX": 21, "RX": 20}
-        groups["UART0"] = PeripheralGroup(
-            name="UART0", protocol="uart",
-            pins=uart0_pins,
-            is_fixed=True, enabled_by=None,
-            notes="Connected to USB serial - avoid for peripherals"
-        )
+        # UART0 - variant-specific USB serial / default console pins
+        # Note: esp32h4 UART0 IOMUX defaults are configurable / SiP-dependent and omitted.
+        uart0_map = {
+            "esp32": {"TX": 1, "RX": 3},
+            "esp32s2": {"TX": 43, "RX": 44},
+            "esp32s3": {"TX": 43, "RX": 44},
+            "esp32c2": {"TX": 20, "RX": 19},
+            "esp32c3": {"TX": 21, "RX": 20},
+            "esp32c5": {"TX": 11, "RX": 12},
+            "esp32c6": {"TX": 16, "RX": 17},
+            "esp32c61": {"TX": 11, "RX": 10},
+            "esp32h2": {"TX": 24, "RX": 23},
+            "esp32p4": {"TX": 37, "RX": 38},
+        }
+        if variant_lower in uart0_map:
+            groups["UART0"] = PeripheralGroup(
+                name="UART0", protocol="uart",
+                pins=uart0_map[variant_lower],
+                is_fixed=True, enabled_by=None,
+                notes="Connected to USB serial - avoid for peripherals"
+            )
 
         return groups
 
@@ -495,6 +723,10 @@ class Esp32Platform(Platform):
             ValueError: If gpio_num is not in the valid range for this variant.
         """
         if gpio_num not in self._pins:
+            if gpio_num in self._get_non_existent_gpios():
+                raise ValueError(
+                    f"GPIO{gpio_num} does not exist on {self.variant} (silicon GPIO gap)."
+                )
             max_gpio = self._get_gpio_count() - 1
             raise ValueError(
                 f"Invalid GPIO number {gpio_num} for {self.variant}. "
@@ -508,7 +740,7 @@ class Esp32Platform(Platform):
 
         Returns:
             List of all Pin objects, ordered by gpio_num ascending.
-            Count varies by variant (ESP32: 40, S3: 49, C3: 22, C6: 31).
+            Count varies by variant (ESP32: 40, S2: 43, S3: 45, C3: 22, C6: 31, P4: 55).
         """
         return [self._pins[i] for i in sorted(self._pins.keys())]
 
@@ -561,13 +793,15 @@ class Esp32Platform(Platform):
         Validate a proposed GPIO pin assignment configuration.
 
         Runs validation checks in order:
-        1. FLASH_PIN - GPIO6-11 cannot be assigned (always error)
-        2. DIRECT_CONFLICT - Same GPIO assigned multiple times
-        3. INPUT_ONLY - Output requested on GPIO34-39
-        4. ADC2_WIFI - ADC2 pin used when WiFi enabled
-        5. STRAPPING_PIN - Strapping pin used (warning)
-        6. PSRAM_PIN - GPIO16-17 on WROVER module
-        7. BOOT_STATE - GPIO12 HIGH at boot warning
+        0. GPIO range, silicon gaps (_NON_EXISTENT_GPIOS), and non-exposed pins
+        1. FLASH_PIN - variant-specific flash SPI pins (_FLASH_PINS_BY_VARIANT; always error)
+        1b. RESERVED_PIN advisories - ESP32-C2 GPIO11 SiP warning and ESP32-H4 datasheet check
+        2. DIRECT_CONFLICT - Same GPIO assigned multiple times (excluding shared buses)
+        3. INPUT_ONLY - Output/bidirectional requested on variant input-only pins (_INPUT_ONLY_PINS)
+        4. ADC2_WIFI - ADC2 pin used when WiFi enabled (and C3 GPIO5 Errata ADC-183 warning)
+        5. STRAPPING_PIN - Variant-specific strapping pin used (warning)
+        6. PSRAM_PIN - Variant/module-specific PSRAM pins (_PSRAM_PINS: ESP32 16-17, S3 Octal 33-37, C5 15, C61 14)
+        7. BOOT_STATE - Flash-voltage strapping pin HIGH at boot warning (ESP32 GPIO12, S2/S3 GPIO45)
         8. MISSING_PULLUP - I2C/1-Wire needs external pull-ups
         9. ELECTRICAL_CURRENT - Total current draw check
 
@@ -586,20 +820,28 @@ class Esp32Platform(Platform):
 
         # Normalize module name
         if module is not None:
-            module = module.upper()
-            if module in ("WROOM32", "WROOM-32"):
-                module = "WROOM"
-            elif module in ("WROVER32", "WROVER-32"):
-                module = "WROVER"
-            elif module not in ("WROOM", "WROVER"):
+            module_upper = str(module).upper().strip()
+            if module_upper in _MODULE_ALIASES:
+                module = _MODULE_ALIASES[module_upper]
+            else:
                 warnings.append({
                     "gpio": -1,
                     "code": ConflictType.INVALID_GPIO.value,
-                    "message": f"Unknown module '{module}'. Defaulting to WROOM. "
-                               f"Supported modules: WROOM, WROVER.",
+                    "message": f"Unknown module '{module_upper}'. Defaulting to WROOM. "
+                               f"Supported modules: WROOM, WROVER, QUAD_PSRAM (N8R2/N8R4), OCTAL_PSRAM (N4R8/N8R8/N16R8).",
                     "severity": "warning"
                 })
                 module = "WROOM"
+
+        # Check Wi-Fi availability on Wi-Fi-less variants (H2, H4)
+        if wifi_enabled and self.variant in _NO_WIFI_VARIANTS:
+            warnings.append({
+                "gpio": -1,
+                "code": ConflictType.RESOURCE_CONFLICT.value,
+                "message": f"{self.variant} has no Wi-Fi radio (BLE + 802.15.4 only). "
+                           f"Set wifi_enabled=false or choose a Wi-Fi variant (e.g. esp32c6/esp32c5).",
+                "severity": "warning"
+            })
 
         # Track seen GPIOs for conflict detection: gpio -> (function, protocol_bus)
         seen_gpios = {}  # type: Dict[int, tuple]
@@ -607,12 +849,22 @@ class Esp32Platform(Platform):
         # Get variant-specific pin sets
         flash_pins = self._get_flash_pins()
         input_only_pins = self._get_input_only_pins()
-        psram_pins = self._get_psram_pins()
         adc2_gpios = self._get_adc2_gpios()
         non_exposed = self._get_non_exposed_pins()
+        non_existent = self._get_non_existent_gpios()
         strapping_pin_set = self._get_strapping_pin_set()
         strapping_msgs = self._get_strapping_pins()
         max_gpio = self._get_gpio_count() - 1
+
+        # ESP32-H4 advisory: SiP flash SPI and UART0 pins are package-dependent
+        if self.variant == "esp32h4" and pins_list:
+            warnings.append({
+                "gpio": -1,
+                "code": ConflictType.RESERVED_PIN.value,
+                "message": "ESP32-H4 flash SPI and default UART0 pins are SiP/package-dependent and "
+                           "not modeled per-pin. Verify your specific module datasheet before wiring.",
+                "severity": "warning"
+            })
 
         for pin_assignment in pins_list:
             if not isinstance(pin_assignment, dict):
@@ -662,13 +914,22 @@ class Esp32Platform(Platform):
                 })
                 continue
 
-            # Check 0: GPIO range
+            # Check 0: GPIO range and silicon gaps
             if gpio < 0 or gpio > max_gpio:
                 errors.append({
                     "gpio": gpio,
                     "code": ConflictType.INVALID_GPIO.value,
                     "message": f"GPIO{gpio} is out of range for {self.variant}. "
                                f"Valid range: 0-{max_gpio}.",
+                    "severity": "error"
+                })
+                continue
+
+            if gpio in non_existent:
+                errors.append({
+                    "gpio": gpio,
+                    "code": ConflictType.INVALID_GPIO.value,
+                    "message": f"GPIO{gpio} does not exist on {self.variant} (silicon GPIO gap).",
                     "severity": "error"
                 })
                 continue
@@ -688,7 +949,6 @@ class Esp32Platform(Platform):
             protocol_bus = str(pin_assignment.get("protocol_bus") or "")
             direction = str(pin_assignment.get("direction") or "")
             pull = str(pin_assignment.get("pull") or "none")
-            device = str(pin_assignment.get("device") or "device")
 
             # Check 1: FLASH_PIN (error - variant-specific)
             if gpio in flash_pins:
@@ -700,6 +960,16 @@ class Esp32Platform(Platform):
                     "severity": "error"
                 })
                 continue
+
+            # Check 1b: ESP32-C2 GPIO11 SiP warning
+            if self.variant == "esp32c2" and gpio == 11:
+                warnings.append({
+                    "gpio": gpio,
+                    "code": ConflictType.RESERVED_PIN.value,
+                    "message": "GPIO11 on ESP32-C2 is typically unbonded/reserved on in-package (SiP) flash variants. "
+                               "Verify your specific module datasheet before using GPIO11.",
+                    "severity": "warning"
+                })
 
             # Check 2: DIRECT_CONFLICT (bus protocols like I2C/SPI share pins)
             if gpio in seen_gpios:
@@ -751,20 +1021,29 @@ class Esp32Platform(Platform):
                         "severity": "warning"
                     })
 
-            # Check 4: ADC2_WIFI
-            if gpio in adc2_gpios and wifi_enabled:
-                is_adc_use = (
-                    "adc" in function.lower() or
-                    "analog" in function.lower() or
-                    protocol_bus.lower() == "adc"
-                )
-                if is_adc_use:
+            # Check 4: ADC2_WIFI (and ESP32-C3 GPIO5 Errata ADC-183 even without WiFi)
+            is_adc_use = (
+                "adc" in function.lower() or
+                "analog" in function.lower() or
+                protocol_bus.lower() == "adc"
+            )
+            if gpio in adc2_gpios and is_adc_use:
+                if wifi_enabled:
                     errors.append({
                         "gpio": gpio,
                         "code": ConflictType.ADC2_WIFI.value,
                         "message": f"GPIO{gpio} (ADC2) is unavailable on {self.variant} when WiFi "
                                    f"is active. Use ADC1 pins instead.",
                         "severity": "error"
+                    })
+                elif self.variant == "esp32c3" and gpio == 5:
+                    warnings.append({
+                        "gpio": gpio,
+                        "code": ConflictType.ADC2_WIFI.value,
+                        "message": "GPIO5 (ADC2_CH0) on ESP32-C3 is affected by Silicon Errata ADC-183 "
+                                   "and disabled in ESP-IDF oneshot by default (requires "
+                                   "CONFIG_ADC_ONESHOT_FORCE_USE_ADC2_ON_C3). Use ADC1 (GPIO0-4) instead.",
+                        "severity": "warning"
                     })
 
             # Check 5: STRAPPING_PIN (warning - variant-specific)
@@ -793,12 +1072,31 @@ class Esp32Platform(Platform):
                 })
 
             # Check 6: PSRAM_PIN
-            if gpio in psram_pins and module == "WROVER":
+            if self._is_psram_reserved(gpio, module):
+                if self.variant == "esp32s3":
+                    psram_msg = (
+                        f"GPIO{gpio} is hardwired to Octal PSRAM (DQ4-DQ7/DQS) on ESP32-S3 "
+                        f"N4R8/N8R8/N16R8 (OCTAL_PSRAM) modules. Cannot assign user functions."
+                    )
+                elif self.variant == "esp32c5":
+                    psram_msg = (
+                        f"GPIO{gpio} (SPICS1) is reserved for external PSRAM on ESP32-C5 "
+                        f"{module} modules. Cannot assign user functions."
+                    )
+                elif self.variant == "esp32c61":
+                    psram_msg = (
+                        f"GPIO{gpio} is reserved for in-package SiP PSRAM on ESP32-C61 "
+                        f"{module} modules. Cannot assign user functions."
+                    )
+                else:
+                    psram_msg = (
+                        f"GPIO{gpio} is used for PSRAM on ESP32 {module} modules. "
+                        f"Cannot assign user functions."
+                    )
                 errors.append({
                     "gpio": gpio,
                     "code": ConflictType.PSRAM_PIN.value,
-                    "message": f"GPIO{gpio} is used for PSRAM on WROVER modules. "
-                               f"Cannot assign user functions.",
+                    "message": psram_msg,
                     "severity": "error"
                 })
 
@@ -842,8 +1140,7 @@ class Esp32Platform(Platform):
             and (str(p.get("protocol_bus") or "").lower() == "pwm"
                  or "PWM" in str(p.get("function") or "").upper())
         )
-        variant_lower = self.variant.lower()
-        max_pwm = 6 if ("c3" in variant_lower or "c6" in variant_lower) else 16
+        max_pwm = self._get_max_pwm_channels()
         if pwm_count > max_pwm:
             warnings.append({
                 "gpio": -1,
@@ -983,11 +1280,28 @@ class Esp32Platform(Platform):
         46: "Controls boot mode and ROM log output. Must be LOW for SPI boot.",
     }
 
+    # ESP32-C2 strapping pins
+    _STRAPPING_MSGS_ESP32C2 = {
+        8: "Controls boot mode and ROM log output.",
+        9: "Primary boot mode select (HIGH=SPI boot, LOW=Download mode). Typically tied to BOOT button.",
+    }
+
     # ESP32-C3 strapping pins
     _STRAPPING_MSGS_ESP32C3 = {
         2: "Controls boot mode. Must be HIGH for normal boot.",
         8: "Controls boot mode and ROM log output.",
         9: "Controls boot mode. Must be HIGH for normal boot.",
+    }
+
+    # ESP32-C5 strapping pins
+    _STRAPPING_MSGS_ESP32C5 = {
+        2: "MTMS - JTAG / strapping signal.",
+        3: "MTDI - JTAG / strapping signal.",
+        7: "JTAG signal source select (floating at reset).",
+        25: "Strapping pin sampled at reset.",
+        26: "Strapping pin sampled at reset.",
+        27: "Boot mode strapping pin.",
+        28: "Primary boot mode select (typically tied to BOOT button). Must be HIGH for normal SPI boot.",
     }
 
     # ESP32-C6 strapping pins
@@ -997,6 +1311,39 @@ class Esp32Platform(Platform):
         8: "Controls boot mode.",
         9: "Controls boot mode. Must be HIGH for normal boot.",
         15: "Controls boot mode.",
+    }
+
+    # ESP32-C61 strapping pins
+    _STRAPPING_MSGS_ESP32C61 = {
+        3: "Strapping pin sampled at reset.",
+        4: "Strapping pin sampled at reset.",
+        7: "Strapping pin sampled at reset.",
+        8: "Controls boot mode.",
+        9: "Primary boot mode select. Keep HIGH for normal SPI boot; avoid heavy capacitive load.",
+    }
+
+    # ESP32-H2 strapping pins
+    _STRAPPING_MSGS_ESP32H2 = {
+        2: "Strapping pin sampled at reset.",
+        3: "Strapping pin sampled at reset.",
+        8: "Controls boot mode and ROM log output.",
+        9: "Primary boot mode select (HIGH=SPI boot, LOW=Download mode).",
+        25: "Strapping pin sampled at reset.",
+    }
+
+    # ESP32-H4 strapping pins
+    _STRAPPING_MSGS_ESP32H4 = {
+        13: "Works with GPIO14 for boot mode configuration.",
+        14: "Primary boot mode select (internal weak pull-up; LOW at reset enters Serial Download mode).",
+    }
+
+    # ESP32-P4 strapping pins
+    _STRAPPING_MSGS_ESP32P4 = {
+        34: "Controls JTAG signal source selection.",
+        35: "Boot mode select (internal weak pull-up). Sampled at reset.",
+        36: "Boot mode select and ROM log printing control.",
+        37: "Boot mode select (also default UART0 TXD).",
+        38: "Boot mode select (also default UART0 RXD).",
     }
 
     # ESP32 ADC1 channels (always available)
@@ -1009,76 +1356,90 @@ class Esp32Platform(Platform):
         4: 0, 0: 1, 2: 2, 15: 3, 13: 4, 12: 5, 14: 6, 27: 7, 25: 8, 26: 9
     }
 
+    # ESP32-C61 ADC1 channels
+    _ADC1_CHANNELS_ESP32C61 = {
+        1: 0, 3: 1, 4: 2, 5: 3
+    }
+
     def _get_flash_pins(self) -> Set[int]:
         """
         Get the flash SPI pins for the current variant.
 
         Each ESP32 variant reserves different GPIO ranges for flash SPI.
         """
-        variant_lower = self.variant.lower()
-        if variant_lower == "esp32":
-            return _FLASH_PINS_ESP32
-        if "s3" in variant_lower:
-            return _FLASH_PINS_ESP32S3
-        if "s2" in variant_lower:
-            return _FLASH_PINS_ESP32S2
-        if "c3" in variant_lower:
-            return _FLASH_PINS_ESP32C3
-        if "c6" in variant_lower:
-            return _FLASH_PINS_ESP32C6
-        return _FLASH_PINS_ESP32
+        return _FLASH_PINS_BY_VARIANT.get(self.variant.lower(), _FLASH_PINS_ESP32)
 
     def _get_strapping_pin_set(self) -> Set[int]:
         """Get the set of strapping pin numbers for the current variant."""
-        variant_lower = self.variant.lower()
-        if variant_lower == "esp32":
-            return _STRAPPING_PINS_ESP32_SET
-        if "s2" in variant_lower:
-            return _STRAPPING_PINS_ESP32S2_SET
-        if "s3" in variant_lower:
-            return _STRAPPING_PINS_ESP32S3_SET
-        if "c3" in variant_lower:
-            return _STRAPPING_PINS_ESP32C3_SET
-        if "c6" in variant_lower:
-            return _STRAPPING_PINS_ESP32C6_SET
-        # Default to base ESP32 for unknown variants
-        return _STRAPPING_PINS_ESP32_SET
+        return set(self._get_strapping_pins().keys())
 
     def _get_strapping_pins(self) -> Dict[int, str]:
         """Get the strapping pins with messages for the current variant."""
-        variant_lower = self.variant.lower()
-        if variant_lower == "esp32":
-            return self._STRAPPING_MSGS_ESP32
-        if "s2" in variant_lower:
-            return self._STRAPPING_MSGS_ESP32S2
-        if "s3" in variant_lower:
-            return self._STRAPPING_MSGS_ESP32S3
-        if "c3" in variant_lower:
-            return self._STRAPPING_MSGS_ESP32C3
-        if "c6" in variant_lower:
-            return self._STRAPPING_MSGS_ESP32C6
-        # Default to base ESP32 for unknown variants
-        return self._STRAPPING_MSGS_ESP32
+        variant_map = {
+            "esp32": self._STRAPPING_MSGS_ESP32,
+            "esp32s2": self._STRAPPING_MSGS_ESP32S2,
+            "esp32s3": self._STRAPPING_MSGS_ESP32S3,
+            "esp32c2": self._STRAPPING_MSGS_ESP32C2,
+            "esp32c3": self._STRAPPING_MSGS_ESP32C3,
+            "esp32c5": self._STRAPPING_MSGS_ESP32C5,
+            "esp32c6": self._STRAPPING_MSGS_ESP32C6,
+            "esp32c61": self._STRAPPING_MSGS_ESP32C61,
+            "esp32h2": self._STRAPPING_MSGS_ESP32H2,
+            "esp32h4": self._STRAPPING_MSGS_ESP32H4,
+            "esp32p4": self._STRAPPING_MSGS_ESP32P4,
+        }
+        return variant_map.get(self.variant.lower(), self._STRAPPING_MSGS_ESP32)
 
     def _get_adc_info(self, gpio: int) -> Optional[str]:
         """Get ADC channel info for a GPIO pin (variant-aware)."""
         variant_lower = self.variant.lower()
-        if "s3" in variant_lower or "s2" in variant_lower:
+        if variant_lower in ("esp32s2", "esp32s3"):
             # ESP32-S2/S3: GPIO1-10 = ADC1, GPIO11-20 = ADC2
             if 1 <= gpio <= 10:
                 return f"ADC1_CH{gpio - 1}"
             elif 11 <= gpio <= 20:
                 return f"ADC2_CH{gpio - 11}"
             return None
-        elif "c3" in variant_lower:
-            # ESP32-C3: GPIO0-4 = ADC1 (CH0-CH4), no separate ADC2 in practice
+        elif variant_lower == "esp32c2":
+            # ESP32-C2: GPIO0-4 = ADC1 (CH0-CH4)
             if 0 <= gpio <= 4:
                 return f"ADC1_CH{gpio}"
             return None
-        elif "c6" in variant_lower:
+        elif variant_lower == "esp32c3":
+            # ESP32-C3: GPIO0-4 = ADC1 (CH0-CH4), GPIO5 = ADC2_CH0 (Errata ADC-183 / WiFi conflict)
+            if 0 <= gpio <= 4:
+                return f"ADC1_CH{gpio}"
+            if gpio == 5:
+                return "ADC2_CH0"
+            return None
+        elif variant_lower == "esp32c5":
+            # ESP32-C5: GPIO1-6 = ADC1 (CH0-CH5)
+            if 1 <= gpio <= 6:
+                return f"ADC1_CH{gpio - 1}"
+            return None
+        elif variant_lower == "esp32c6":
             # ESP32-C6: GPIO0-6 = ADC1 (CH0-CH6)
             if 0 <= gpio <= 6:
                 return f"ADC1_CH{gpio}"
+            return None
+        elif variant_lower == "esp32c61":
+            if gpio in self._ADC1_CHANNELS_ESP32C61:
+                return f"ADC1_CH{self._ADC1_CHANNELS_ESP32C61[gpio]}"
+            return None
+        elif variant_lower == "esp32h2":
+            # ESP32-H2: GPIO1-5 = ADC1 (CH0-CH4)
+            if 1 <= gpio <= 5:
+                return f"ADC1_CH{gpio - 1}"
+            return None
+        elif variant_lower == "esp32p4":
+            # ESP32-P4: GPIO16-23 = ADC1, GPIO49-54 = ADC2 (no wireless radio)
+            if 16 <= gpio <= 23:
+                return f"ADC1_CH{gpio - 16}"
+            elif 49 <= gpio <= 54:
+                return f"ADC2_CH{gpio - 49}"
+            return None
+        elif variant_lower == "esp32h4":
+            # ESP32-H4 ADC1 pin mapping depends on target soc/adc_channel.h; return None to emit verify comment
             return None
         else:
             # Original ESP32
@@ -1121,15 +1482,19 @@ class Esp32Platform(Platform):
         return normalized
 
     @staticmethod
-    def _sanitize_comment(text: str) -> str:
+    def _sanitize_comment(text: Any) -> str:
         """Sanitize a string for safe inclusion in C/C++ comments.
 
-        Removes characters that could break block or line comments.
+        Removes block comment delimiters, newlines, and trailing backslashes
+        that could break block comments or splice the next line into a // comment.
         """
-        # Remove block comment delimiters and newlines
-        text = text.replace("*/", "").replace("/*", "")
-        text = text.replace("\n", " ").replace("\r", " ")
-        return text
+        cleaned = str(text or "")
+        while "*/" in cleaned or "/*" in cleaned:
+            cleaned = cleaned.replace("*/", "").replace("/*", "")
+        cleaned = cleaned.replace("\n", " ").replace("\r", " ")
+        while cleaned.rstrip().endswith("\\"):
+            cleaned = cleaned.rstrip().rstrip("\\")
+        return cleaned
 
     def _sanitize_var_name(self, name: str, gpio: int, function: str, uppercase: bool = False) -> str:
         """
@@ -1291,17 +1656,13 @@ class Esp32Platform(Platform):
             and empty init_code (code is produced by generate_code()).
         """
         pins_list = self._normalize_pins(assignment.get("pins", []))
-        variant = assignment.get("variant", self.variant)
         module = assignment.get("module", self.module)
         wifi_enabled = assignment.get("wifi_enabled", False)
 
         # Normalize module
         if module:
-            module = module.upper()
-            if module in ("WROOM32", "WROOM-32"):
-                module = "WROOM"
-            elif module in ("WROVER32", "WROVER-32"):
-                module = "WROVER"
+            module_upper = str(module).upper().strip()
+            module = _MODULE_ALIASES.get(module_upper, module_upper)
 
         config_lines = []  # type: List[str]
         wiring_notes = []  # type: List[str]
@@ -1310,28 +1671,50 @@ class Esp32Platform(Platform):
         # Categorize pins
         categories = self._categorize_pins(pins_list)
 
-        # Build config_lines (informational comments for ESP32)
-        config_lines.append(f"# ESP32 Configuration Notes ({variant})")
+        # Build config_lines (informational comments for ESP-IDF v5.5/v6.0)
+        config_lines.append(f"# ESP32 Configuration Notes ({self.variant}, module={module})")
+        config_lines.append(f"# Target: idf.py set-target {self.variant}")
         config_lines.append("")
 
+        cmake_requires = ["esp_driver_gpio"]
+        if categories["i2c"]:
+            cmake_requires.append("esp_driver_i2c")
+        if categories["spi"]:
+            cmake_requires.append("esp_driver_spi")
+        if categories["uart"]:
+            cmake_requires.append("esp_driver_uart")
+        if categories["pwm"]:
+            cmake_requires.append("esp_driver_ledc")
+        if categories["adc"]:
+            cmake_requires.append("esp_adc")
+        config_lines.append(f"# ESP-IDF v6.0 CMakeLists.txt REQUIRES: {' '.join(cmake_requires)}")
+
         if wifi_enabled:
-            config_lines.append("# sdkconfig: CONFIG_ESP_WIFI_ENABLED=y")
-            config_lines.append("# Note: ADC2 pins unavailable during WiFi operation")
+            if self.variant in _NO_WIFI_VARIANTS:
+                warnings.append(
+                    f"{self.variant} does not have a Wi-Fi radio (BLE + 802.15.4 only)."
+                )
+            elif self.variant == "esp32p4":
+                config_lines.append("# Note: ESP32-P4 has no onboard Wi-Fi; use ESP-Hosted-MCU (ESP32-C6/C5) for Wi-Fi")
+            else:
+                config_lines.append("# sdkconfig: CONFIG_ESP_WIFI_ENABLED=y")
+                if self._get_adc2_gpios():
+                    config_lines.append("# Note: ADC2 pins unavailable during WiFi operation")
 
         if categories["i2c"]:
-            config_lines.append("# I2C configured in code (no separate config needed)")
+            config_lines.append("# I2C configured via modern driver/i2c_master.h (ESP-IDF v5.2+/v6.0)")
 
         if categories["spi"]:
-            config_lines.append("# SPI configured in code (no separate config needed)")
+            config_lines.append("# SPI configured via driver/spi_master.h")
 
         if categories["uart"]:
-            config_lines.append("# UART configured in code (no separate config needed)")
+            config_lines.append("# UART configured via driver/uart.h")
 
         if categories["pwm"]:
-            config_lines.append("# LEDC PWM configured in code")
+            config_lines.append("# LEDC PWM configured via driver/ledc.h")
 
         if categories["adc"]:
-            config_lines.append("# ADC configured in code")
+            config_lines.append("# ADC configured via modern esp_adc/adc_oneshot.h (ESP-IDF v5.0+/v6.0)")
 
         if categories["onewire"]:
             config_lines.append("# 1-Wire configured in code")
@@ -1381,10 +1764,14 @@ class Esp32Platform(Platform):
                 "Add 4.7kΩ pull-up resistor on 1-Wire data line to 3.3V"
             )
 
-        # Add module-specific note
-        if module == "WROVER":
+        # Add module-specific PSRAM wiring note (derived from _is_psram_reserved)
+        reserved_psram = sorted(
+            p for p in self._get_psram_pins() if self._is_psram_reserved(p, module)
+        )
+        if reserved_psram:
+            pin_list = ", ".join(f"GPIO{p}" for p in reserved_psram)
             wiring_notes.append(
-                "Note: GPIO16 and GPIO17 are used by PSRAM on WROVER modules and cannot be used."
+                f"Note: {pin_list} reserved for PSRAM on {self.variant} {module} modules and cannot be used."
             )
 
         # Add power note
@@ -1393,8 +1780,8 @@ class Esp32Platform(Platform):
         )
 
         # Generate warnings
-        # Strapping pin warnings - variant-aware
-        variant_lower = variant.lower() if variant else self.variant.lower()
+        # Strapping pin warnings - variant-aware (always use normalized self.variant)
+        variant_lower = self.variant.lower()
         # Determine which GPIO has flash voltage risk for this variant
         flash_voltage_gpio = None
         if variant_lower == "esp32":
@@ -1429,14 +1816,13 @@ class Esp32Platform(Platform):
                         f"Consider ADC1 pins instead."
                     )
 
-        # WROVER module GPIO16/17 warning
-        if module == "WROVER":
-            for pin in pins_list:
-                gpio = pin.get("gpio", 0)
-                if gpio in (16, 17):
-                    warnings.append(
-                        f"GPIO{gpio} is unavailable on WROVER modules (PSRAM conflict)"
-                    )
+        # PSRAM module pin conflict warning
+        for pin in pins_list:
+            gpio = pin.get("gpio", 0)
+            if self._is_psram_reserved(gpio, module):
+                warnings.append(
+                    f"GPIO{gpio} is unavailable on {self.variant} {module} modules (PSRAM conflict)"
+                )
 
         return GenerationResult(
             config_lines=config_lines,
@@ -1476,11 +1862,15 @@ class Esp32Platform(Platform):
             return self._generate_espidf_code(assignment)
 
     def _build_header_comment(
-        self, assignment: Dict[str, Any], framework: str
+        self,
+        assignment: Dict[str, Any],
+        framework: str,
+        pins_list: Optional[List[Dict[str, Any]]] = None,
     ) -> str:
         """Build the header comment for generated code."""
-        pins_list = assignment.get("pins", [])
-        variant = assignment.get("variant", self.variant)
+        if pins_list is None:
+            pins_list = self._normalize_pins(assignment.get("pins", []))
+        variant = self._sanitize_comment(assignment.get("variant") or self.variant)
 
         lines = ["/**"]
         lines.append(f" * GPIO initialization for ESP32 ({variant})")
@@ -1490,15 +1880,83 @@ class Esp32Platform(Platform):
 
         for pin in pins_list:
             gpio = pin.get("gpio", 0)
-            protocol = self._sanitize_comment(pin.get("protocol_bus", ""))
-            function = self._sanitize_comment(pin.get("function", ""))
-            device = self._sanitize_comment(pin.get("device", ""))
+            protocol = self._sanitize_comment(pin.get("protocol_bus"))
+            function = self._sanitize_comment(pin.get("function"))
+            device = self._sanitize_comment(pin.get("device"))
             lines.append(f" *   GPIO{gpio} - {protocol} {function} ({device})")
 
         lines.append(" *")
         lines.append(f" * Board: ESP32 {variant}")
         lines.append(" */")
         return "\n".join(lines)
+
+    @staticmethod
+    def _unique_onewire_pins(categories: Dict[str, List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
+        """Deduplicate 1-Wire pins by GPIO so shared buses instantiate one OneWire object."""
+        seen_gpios = set()  # type: Set[int]
+        unique = []
+        for pin in categories["onewire"]:
+            gpio = pin.get("gpio", 0)
+            if gpio not in seen_gpios:
+                seen_gpios.add(gpio)
+                unique.append(pin)
+        return unique
+
+    def _unique_i2c_devices(
+        self, categories: Dict[str, List[Dict[str, Any]]]
+    ) -> List[tuple]:
+        """Collect unique I2C devices as (const_name, safe_device, speed_hz) tuples."""
+        devices: List[tuple] = []
+        index_by_const: Dict[str, int] = {}
+        for pin in categories["i2c"]:
+            device = str(pin.get("device") or "")
+            if not device:
+                continue
+            const_name = self._sanitize_var_name(device, 0, "i2c", uppercase=True)
+            speed = pin.get("speed_hz", 0)
+            dev_speed = speed if (speed and speed > 0) else None
+            if const_name not in index_by_const:
+                index_by_const[const_name] = len(devices)
+                devices.append((const_name, self._sanitize_comment(device), dev_speed))
+            elif dev_speed is not None:
+                idx = index_by_const[const_name]
+                existing_const, existing_safe, existing_speed = devices[idx]
+                if existing_speed is None or dev_speed < existing_speed:
+                    devices[idx] = (existing_const, existing_safe, dev_speed)
+        return devices
+
+    @staticmethod
+    def _get_i2c_bus_freq(categories: Dict[str, List[Dict[str, Any]]]) -> int:
+        """Return first positive speed_hz on the I2C bus, defaulting to 100000 Hz."""
+        for pin in categories["i2c"]:
+            speed = pin.get("speed_hz", 0)
+            if speed and speed > 0:
+                return speed
+        return 100000
+
+    def _iter_pin_definitions(
+        self, pins_list: List[Dict[str, Any]], symbol_map: Dict[int, str]
+    ) -> List[tuple]:
+        """Yield unique (gpio, const_name, comment) entries deduplicated by GPIO."""
+        entries = []
+        emitted_gpios = set()  # type: Set[int]
+
+        for pin in pins_list:
+            gpio = pin.get("gpio", 0)
+            if gpio in emitted_gpios:
+                continue
+            emitted_gpios.add(gpio)
+            device = self._sanitize_comment(pin.get("device"))
+            notes = self._sanitize_comment(pin.get("notes"))
+            const_name = symbol_map.get(gpio, f"GPIO{gpio}")
+
+            comment = f"  // {device}" if device else ""
+            if notes:
+                comment = f"  // {notes}" if not comment else f"{comment} - {notes}"
+
+            entries.append((gpio, const_name, comment))
+
+        return entries
 
     def _generate_arduino_code(self, assignment: Dict[str, Any]) -> str:
         """Generate Arduino framework code for ESP32."""
@@ -1508,7 +1966,7 @@ class Esp32Platform(Platform):
         lines = []
 
         # Header comment
-        lines.append(self._build_header_comment(assignment, "Arduino"))
+        lines.append(self._build_header_comment(assignment, "Arduino", pins_list=pins_list))
         lines.append("")
 
         # Includes
@@ -1610,10 +2068,11 @@ class Esp32Platform(Platform):
             lines.append("")
 
         # 1-Wire setup
-        if categories["onewire"]:
+        unique_onewire = self._unique_onewire_pins(categories)
+        if unique_onewire:
             lines.append("    // 1-Wire setup")
-            for i, _pin in enumerate(categories["onewire"]):
-                suffix = f"_{i}" if len(categories["onewire"]) > 1 else ""
+            for i, _pin in enumerate(unique_onewire):
+                suffix = f"_{i}" if len(unique_onewire) > 1 else ""
                 lines.append(f"    sensors{suffix}.begin();")
             lines.append("")
 
@@ -1660,6 +2119,8 @@ class Esp32Platform(Platform):
 
         for pin in pins_list:
             gpio = pin.get("gpio", 0)
+            if gpio in symbol_map:
+                continue
             device = str(pin.get("device") or "")
             function = str(pin.get("function") or "")
             protocol = str(pin.get("protocol_bus") or "").lower()
@@ -1672,8 +2133,8 @@ class Esp32Platform(Platform):
 
             const_name = self._sanitize_var_name(name_base, gpio, function, uppercase=True)
 
-            # Handle duplicate names by appending GPIO number
-            if const_name in seen_names:
+            # Handle duplicate names by appending GPIO number until unique
+            while const_name in seen_names:
                 const_name = f"{const_name}_{gpio}"
             seen_names.add(const_name)
 
@@ -1685,21 +2146,10 @@ class Esp32Platform(Platform):
         self, pins_list: List[Dict[str, Any]], symbol_map: Dict[int, str]
     ) -> List[str]:
         """Build Arduino pin constant definitions using canonical symbol map."""
-        lines = []
-
-        for pin in pins_list:
-            gpio = pin.get("gpio", 0)
-            device = self._sanitize_comment(str(pin.get("device") or ""))
-            notes = self._sanitize_comment(str(pin.get("notes") or ""))
-            const_name = symbol_map.get(gpio, f"GPIO{gpio}")
-
-            comment = f"  // {device}" if device else ""
-            if notes:
-                comment = f"  // {notes}" if not comment else f"{comment} - {notes}"
-
-            lines.append(f"const int {const_name}_PIN = {gpio};{comment}")
-
-        return lines
+        return [
+            f"const int {const_name}_PIN = {gpio};{comment}"
+            for gpio, const_name, comment in self._iter_pin_definitions(pins_list, symbol_map)
+        ]
 
     def _build_i2c_address_constants(
         self, categories: Dict[str, List[Dict[str, Any]]]
@@ -1709,13 +2159,8 @@ class Esp32Platform(Platform):
 
         if categories["i2c"]:
             lines.append("// I2C address constants")
-            devices_seen = set()
-            for pin in categories["i2c"]:
-                device = pin.get("device", "")
-                if device and device not in devices_seen:
-                    devices_seen.add(device)
-                    const_name = self._sanitize_var_name(device, 0, "i2c", uppercase=True)
-                    lines.append(f"const uint8_t {const_name}_ADDR = 0x00;  // Replace with actual I2C address for {device}")
+            for const_name, safe_device, _speed in self._unique_i2c_devices(categories):
+                lines.append(f"const uint8_t {const_name}_ADDR = 0x00;  // Replace with actual I2C address for {safe_device}")
 
         return lines
 
@@ -1726,13 +2171,14 @@ class Esp32Platform(Platform):
         """Build Arduino 1-Wire object declarations."""
         lines = []
 
-        if categories["onewire"]:
+        unique_onewire = self._unique_onewire_pins(categories)
+        if unique_onewire:
             lines.append("// 1-Wire objects")
-            for i, pin in enumerate(categories["onewire"]):
+            for i, pin in enumerate(unique_onewire):
                 gpio = pin.get("gpio", 0)
                 const_name = symbol_map.get(gpio, f"ONEWIRE_{gpio}")
                 var_name = const_name.lower()
-                suffix = f"_{i}" if len(categories["onewire"]) > 1 else ""
+                suffix = f"_{i}" if len(unique_onewire) > 1 else ""
                 lines.append(f"OneWire {var_name}OneWire({const_name}_PIN);")
                 lines.append(f"DallasTemperature sensors{suffix}(&{var_name}OneWire);")
 
@@ -1746,8 +2192,7 @@ class Esp32Platform(Platform):
         lines = []
 
         if categories["pwm"]:
-            variant_lower = self.variant.lower()
-            max_channels = 6 if ("c3" in variant_lower or "c6" in variant_lower) else 16
+            max_channels = self._get_max_pwm_channels()
             lines.append(f"// LEDC PWM channels (max {max_channels})")
             for i, pin in enumerate(categories["pwm"][:max_channels]):
                 gpio = pin.get("gpio", 0)
@@ -1781,15 +2226,24 @@ class Esp32Platform(Platform):
                 lines.append(f"    Wire.begin({sda_pin}, {scl_pin});")
             else:
                 lines.append("    Wire.begin();  // Using default I2C pins")
-            # Set I2C clock from speed_hz if specified
-            i2c_speed = None
-            for pin in categories["i2c"]:
-                speed = pin.get("speed_hz", 0)
-                if speed and speed > 0:
-                    i2c_speed = speed
-                    break
-            if i2c_speed:
-                lines.append(f"    Wire.setClock({i2c_speed});  // Hz")
+            # Set I2C clock to the lowest safe speed_hz across bus devices
+            declared_speeds = [
+                pin.get("speed_hz", 0)
+                for pin in categories["i2c"]
+                if pin.get("speed_hz", 0) and pin.get("speed_hz", 0) > 0
+            ]
+            if declared_speeds:
+                unique_devices = self._unique_i2c_devices(categories)
+                effective_speeds = list(declared_speeds)
+                if len(unique_devices) > 1:
+                    effective_speeds.extend(
+                        dev_speed or 100000 for _c, _d, dev_speed in unique_devices
+                    )
+                else:
+                    effective_speeds.extend(
+                        dev_speed for _c, _d, dev_speed in unique_devices if dev_speed
+                    )
+                lines.append(f"    Wire.setClock({min(effective_speeds)});  // Hz")
 
         return lines
 
@@ -1870,8 +2324,7 @@ class Esp32Platform(Platform):
         lines = []
 
         if categories["pwm"]:
-            variant_lower = self.variant.lower()
-            max_channels = 6 if ("c3" in variant_lower or "c6" in variant_lower) else 16
+            max_channels = self._get_max_pwm_channels()
             lines.append(f"    // PWM setup (LEDC, max {max_channels} channels)")
             lines.append("    // Note: ESP32 Arduino core >=3.0 uses ledcAttach(pin, freq, resolution)")
             for pin in categories["pwm"][:max_channels]:
@@ -1921,7 +2374,7 @@ class Esp32Platform(Platform):
         lines = []
 
         # Header comment
-        lines.append(self._build_header_comment(assignment, "ESP-IDF"))
+        lines.append(self._build_header_comment(assignment, "ESP-IDF v5.5+/v6.0", pins_list=pins_list))
         lines.append("")
 
         # Includes
@@ -1989,8 +2442,9 @@ class Esp32Platform(Platform):
             lines.append("")
 
         # 1-Wire (GPIO setup only — protocol handled by library)
-        if categories["onewire"]:
-            for pin in categories["onewire"]:
+        unique_onewire = self._unique_onewire_pins(categories)
+        if unique_onewire:
+            for pin in unique_onewire:
                 gpio = pin.get("gpio", 0)
                 const_name = symbol_map.get(gpio, f"GPIO{gpio}")
                 lines.append(f"    // 1-Wire on GPIO{gpio}")
@@ -2032,14 +2486,16 @@ class Esp32Platform(Platform):
     def _build_espidf_includes(
         self, categories: Dict[str, List[Dict[str, Any]]]
     ) -> List[str]:
-        """Build ESP-IDF include statements."""
+        """Build modern ESP-IDF v5.5+/v6.0 include statements."""
         lines = []
 
         lines.append("#include <stdio.h>")
+        lines.append('#include "freertos/FreeRTOS.h"')
+        lines.append('#include "freertos/task.h"')
         lines.append('#include "driver/gpio.h"')
 
         if categories["i2c"]:
-            lines.append('#include "driver/i2c.h"')
+            lines.append('#include "driver/i2c_master.h"')
 
         if categories["spi"]:
             lines.append('#include "driver/spi_master.h"')
@@ -2051,7 +2507,7 @@ class Esp32Platform(Platform):
             lines.append('#include "driver/ledc.h"')
 
         if categories["adc"]:
-            lines.append('#include "driver/adc.h"')
+            lines.append('#include "esp_adc/adc_oneshot.h"')
 
         lines.append('#include "esp_log.h"')
 
@@ -2061,21 +2517,10 @@ class Esp32Platform(Platform):
         self, pins_list: List[Dict[str, Any]], symbol_map: Dict[int, str]
     ) -> List[str]:
         """Build ESP-IDF pin macro definitions using canonical symbol map."""
-        lines = []
-
-        for pin in pins_list:
-            gpio = pin.get("gpio", 0)
-            device = self._sanitize_comment(str(pin.get("device") or ""))
-            notes = self._sanitize_comment(str(pin.get("notes") or ""))
-            const_name = symbol_map.get(gpio, f"GPIO{gpio}")
-
-            comment = f"  // {device}" if device else ""
-            if notes:
-                comment = f"  // {notes}" if not comment else f"{comment} - {notes}"
-
-            lines.append(f"#define {const_name}_PIN GPIO_NUM_{gpio}{comment}")
-
-        return lines
+        return [
+            f"#define {const_name}_PIN GPIO_NUM_{gpio}{comment}"
+            for gpio, const_name, comment in self._iter_pin_definitions(pins_list, symbol_map)
+        ]
 
     def _build_espidf_protocol_constants(
         self, categories: Dict[str, List[Dict[str, Any]]]
@@ -2085,23 +2530,13 @@ class Esp32Platform(Platform):
 
         if categories["i2c"]:
             # Use speed_hz from I2C pins if specified, default 100kHz
-            i2c_freq = 100000
-            for pin in categories["i2c"]:
-                speed = pin.get("speed_hz", 0)
-                if speed and speed > 0:
-                    i2c_freq = speed
-                    break
+            i2c_freq = self._get_i2c_bus_freq(categories)
             lines.append("// I2C constants")
             lines.append("#define I2C_MASTER_NUM    I2C_NUM_0")
             lines.append(f"#define I2C_MASTER_FREQ   {i2c_freq}")
-            # Add device address placeholders
-            devices_seen = set()
-            for pin in categories["i2c"]:
-                device = pin.get("device", "")
-                if device and device not in devices_seen:
-                    devices_seen.add(device)
-                    const_name = self._sanitize_var_name(device, 0, "i2c", uppercase=True)
-                    lines.append(f"#define {const_name}_ADDR 0x00  // Replace with actual I2C address for {device}")
+            # Add device address placeholders (deduplicated by sanitized identifier)
+            for const_name, safe_device, _speed in self._unique_i2c_devices(categories):
+                lines.append(f"#define {const_name}_ADDR 0x00  // Replace with actual I2C address for {safe_device}")
 
         if categories["uart"]:
             lines.append("// UART constants")
@@ -2114,7 +2549,7 @@ class Esp32Platform(Platform):
         self, categories: Dict[str, List[Dict[str, Any]]],
         symbol_map: Dict[int, str]
     ) -> List[str]:
-        """Build ESP-IDF I2C initialization function."""
+        """Build modern ESP-IDF v5.2+/v6.0 I2C Master initialization function."""
         lines = []
 
         # Find SDA and SCL using canonical symbol_map
@@ -2128,10 +2563,21 @@ class Esp32Platform(Platform):
             elif "scl" in func or "clock" in func:
                 scl_def = const_name
 
-        lines.append("// I2C initialization function")
+        # Collect unique I2C devices deduplicated by sanitized const_name, preserving per-device speed_hz
+        unique_devices = self._unique_i2c_devices(categories)
+        i2c_devices: List[tuple] = [
+            (const_name, const_name.lower(), dev_speed)
+            for const_name, _safe_device, dev_speed in unique_devices
+        ]
+
+        lines.append("// I2C Master handles (ESP-IDF v5.2+/v6.0 driver/i2c_master.h)")
+        lines.append("static i2c_master_bus_handle_t i2c_bus_handle = NULL;")
+        for _const_name, var_name, _dev_speed in i2c_devices:
+            lines.append(f"static i2c_master_dev_handle_t dev_{var_name}_handle = NULL;")
+        lines.append("")
         lines.append("static esp_err_t i2c_master_init(void) {")
-        lines.append("    i2c_config_t conf = {")
-        lines.append("        .mode = I2C_MODE_MASTER,")
+        lines.append("    i2c_master_bus_config_t bus_cfg = {")
+        lines.append("        .i2c_port = I2C_MASTER_NUM,")
         # Use variant-aware I2C defaults from peripheral groups
         i2c_group = self._groups.get("I2C")
         if sda_def:
@@ -2146,13 +2592,33 @@ class Esp32Platform(Platform):
             lines.append(f"        .scl_io_num = GPIO_NUM_{i2c_group.pins.get('SCL', 22)},  // {self.variant} default")
         else:
             lines.append("        .scl_io_num = GPIO_NUM_22,  // default")
-        lines.append("        .sda_pullup_en = GPIO_PULLUP_ENABLE,")
-        lines.append("        .scl_pullup_en = GPIO_PULLUP_ENABLE,")
-        lines.append("        .master.clk_speed = I2C_MASTER_FREQ,")
+        lines.append("        .clk_source = I2C_CLK_SRC_DEFAULT,")
+        lines.append("        .glitch_ignore_cnt = 7,")
+        lines.append("        .flags.enable_internal_pullup = true,  // Also add external 4.7k pull-ups")
         lines.append("    };")
-        lines.append("    esp_err_t err = i2c_param_config(I2C_MASTER_NUM, &conf);")
+        lines.append("    esp_err_t err = i2c_new_master_bus(&bus_cfg, &i2c_bus_handle);")
         lines.append("    if (err != ESP_OK) return err;")
-        lines.append("    return i2c_driver_install(I2C_MASTER_NUM, conf.mode, 0, 0, 0);")
+
+        if i2c_devices:
+            bus_freq = self._get_i2c_bus_freq(categories)
+            for const_name, var_name, dev_speed in i2c_devices:
+                if len(i2c_devices) > 1:
+                    speed_expr = str(dev_speed or 100000)
+                elif dev_speed:
+                    speed_expr = "I2C_MASTER_FREQ" if dev_speed == bus_freq else str(dev_speed)
+                else:
+                    speed_expr = "I2C_MASTER_FREQ"
+                lines.append(f"    i2c_device_config_t dev_{var_name}_cfg = {{")
+                lines.append("        .dev_addr_length = I2C_ADDR_BIT_LEN_7,")
+                lines.append(f"        .device_address = {const_name}_ADDR,")
+                lines.append(f"        .scl_speed_hz = {speed_expr},")
+                lines.append("    };")
+                lines.append(f"    err = i2c_master_bus_add_device(i2c_bus_handle, &dev_{var_name}_cfg, &dev_{var_name}_handle);")
+                lines.append("    if (err != ESP_OK) return err;")
+        else:
+            lines.append("    // Register each I2C slave device with i2c_master_bus_add_device() using .scl_speed_hz = I2C_MASTER_FREQ")
+
+        lines.append("    return ESP_OK;")
         lines.append("}")
 
         return lines
@@ -2356,11 +2822,6 @@ class Esp32Platform(Platform):
 
         lines.append("    // PWM (LEDC)")
 
-        # Timer config (one timer for all channels)
-        lines.append("    ledc_timer_config_t ledc_timer = {")
-        lines.append("        .speed_mode = LEDC_LOW_SPEED_MODE,")
-        lines.append("        .duty_resolution = LEDC_TIMER_8_BIT,")
-        lines.append("        .timer_num = LEDC_TIMER_0,")
         # Use speed_hz from first PWM pin if specified
         pwm_freq = 1000
         for pin in categories["pwm"]:
@@ -2368,23 +2829,41 @@ class Esp32Platform(Platform):
             if speed and speed > 0:
                 pwm_freq = speed
                 break
-        lines.append(f"        .freq_hz = {pwm_freq},")
-        lines.append("        .clk_cfg = LEDC_AUTO_CLK,")
-        lines.append("    };")
-        lines.append("    ledc_timer_config(&ledc_timer);")
-        lines.append("")
 
-        # Channel config for each PWM pin (variant-aware)
-        variant_lower = self.variant.lower()
-        max_channels = 6 if ("c3" in variant_lower or "c6" in variant_lower) else 16
-        for i, pin in enumerate(categories["pwm"][:max_channels]):
+        def _append_timer(timer_var: str, speed_mode: str) -> None:
+            lines.append(f"    ledc_timer_config_t {timer_var} = {{")
+            lines.append(f"        .speed_mode = {speed_mode},")
+            lines.append("        .duty_resolution = LEDC_TIMER_8_BIT,")
+            lines.append("        .timer_num = LEDC_TIMER_0,")
+            lines.append(f"        .freq_hz = {pwm_freq},")
+            lines.append("        .clk_cfg = LEDC_AUTO_CLK,")
+            lines.append("    };")
+            lines.append(f"    ledc_timer_config(&{timer_var});")
+            lines.append("")
+
+        _append_timer("ledc_timer", "LEDC_LOW_SPEED_MODE")
+
+        # Channel config for each PWM pin (variant-aware; original ESP32 uses
+        # LEDC_HIGH_SPEED_MODE for channels 8-15 since ledc_channel_t is 0-7)
+        max_channels = self._get_max_pwm_channels()
+        pwm_pins = categories["pwm"][:max_channels]
+        if self.variant == "esp32" and len(pwm_pins) > 8:
+            _append_timer("ledc_hs_timer", "LEDC_HIGH_SPEED_MODE")
+
+        for i, pin in enumerate(pwm_pins):
             gpio = pin.get("gpio", 0)
             const_name = symbol_map.get(gpio, f"PWM{gpio}")
+            if self.variant == "esp32" and i >= 8:
+                speed_mode = "LEDC_HIGH_SPEED_MODE"
+                ch_idx = i - 8
+            else:
+                speed_mode = "LEDC_LOW_SPEED_MODE"
+                ch_idx = i
 
             lines.append(f"    ledc_channel_config_t {const_name.lower()}_channel = {{")
             lines.append(f"        .gpio_num = {const_name}_PIN,")
-            lines.append("        .speed_mode = LEDC_LOW_SPEED_MODE,")
-            lines.append(f"        .channel = LEDC_CHANNEL_{i},")
+            lines.append(f"        .speed_mode = {speed_mode},")
+            lines.append(f"        .channel = LEDC_CHANNEL_{ch_idx},")
             lines.append("        .timer_sel = LEDC_TIMER_0,")
             lines.append("        .duty = 0,")
             lines.append("        .hpoint = 0,")
@@ -2396,24 +2875,62 @@ class Esp32Platform(Platform):
     def _build_espidf_adc_config(
         self, categories: Dict[str, List[Dict[str, Any]]]
     ) -> List[str]:
-        """Build ESP-IDF ADC configuration."""
+        """Build modern ESP-IDF v5.0+/v6.0 ADC Oneshot configuration."""
         lines = []
 
         if not categories["adc"]:
             return lines
 
-        lines.append("    // ADC")
-        lines.append("    adc1_config_width(ADC_WIDTH_BIT_12);")
-
+        adc1_pins = []
+        adc2_pins = []
+        unmapped_pins = []
         for pin in categories["adc"]:
             gpio = pin.get("gpio", 0)
             adc_info = self._get_adc_info(gpio)
             if adc_info and "ADC1" in adc_info:
-                channel_num = adc_info.split("_CH")[1]
-                lines.append(f"    adc1_config_channel_atten(ADC1_CHANNEL_{channel_num}, ADC_ATTEN_DB_11);")
+                adc1_pins.append((gpio, adc_info.split("_CH")[1]))
             elif adc_info and "ADC2" in adc_info:
-                channel_num = adc_info.split("_CH")[1]
-                lines.append(f"    // ADC2 channel {channel_num} on GPIO{gpio} - configure at read time")
-                lines.append(f"    // Note: ADC2 is unavailable when WiFi is active")
+                adc2_pins.append((gpio, adc_info.split("_CH")[1]))
+            else:
+                unmapped_pins.append(gpio)
+
+        lines.append("    // ADC Oneshot (esp_adc/adc_oneshot.h — ESP-IDF v5.x/v6.0)")
+        c3_adc2_only = self.variant == "esp32c3" and not adc1_pins
+        if adc1_pins or (adc2_pins and not c3_adc2_only):
+            lines.append("    adc_oneshot_chan_cfg_t adc_chan_cfg = {")
+            lines.append("        .atten = ADC_ATTEN_DB_12,")
+            lines.append("        .bitwidth = ADC_BITWIDTH_DEFAULT,")
+            lines.append("    };")
+
+        if adc1_pins:
+            lines.append("    adc_oneshot_unit_handle_t adc1_handle = NULL;")
+            lines.append("    adc_oneshot_unit_init_cfg_t adc1_init_cfg = {")
+            lines.append("        .unit_id = ADC_UNIT_1,")
+            lines.append("    };")
+            lines.append("    ESP_ERROR_CHECK(adc_oneshot_new_unit(&adc1_init_cfg, &adc1_handle));")
+            for gpio, channel_num in adc1_pins:
+                lines.append(
+                    f"    ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1_handle, ADC_CHANNEL_{channel_num}, &adc_chan_cfg));  // GPIO{gpio}"
+                )
+
+        if adc2_pins:
+            if self.variant == "esp32c3":
+                lines.append("    // ESP32-C3 ADC2 (GPIO5) is disabled by default due to Silicon Errata ADC-183")
+                lines.append("    // Use ADC1 (GPIO0-4) instead, or enable CONFIG_ADC_ONESHOT_FORCE_USE_ADC2_ON_C3")
+            else:
+                if self._get_adc2_gpios():
+                    lines.append(f"    // Warning: ADC2 on {self.variant} conflicts with active WiFi")
+                lines.append("    adc_oneshot_unit_handle_t adc2_handle = NULL;")
+                lines.append("    adc_oneshot_unit_init_cfg_t adc2_init_cfg = {")
+                lines.append("        .unit_id = ADC_UNIT_2,")
+                lines.append("    };")
+                lines.append("    ESP_ERROR_CHECK(adc_oneshot_new_unit(&adc2_init_cfg, &adc2_handle));")
+                for gpio, channel_num in adc2_pins:
+                    lines.append(
+                        f"    ESP_ERROR_CHECK(adc_oneshot_config_channel(adc2_handle, ADC_CHANNEL_{channel_num}, &adc_chan_cfg));  // GPIO{gpio}"
+                    )
+
+        for gpio in unmapped_pins:
+            lines.append(f"    // Note: verify ADC channel mapping for GPIO{gpio} on {self.variant}")
 
         return lines

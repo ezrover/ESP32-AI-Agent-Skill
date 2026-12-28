@@ -388,10 +388,11 @@ Standard: 4.7kΩ for I2C/1-Wire, 10kΩ for buttons
 - GPIO0/1: Reserved (HAT EEPROM)
 - GPIO14/15: UART/BT conflict (Pi 3/4/Zero2W)
 
-**ESP32:**
-- GPIO6-11: Flash pins — **NEVER USE**
-- GPIO12: Strapping — **DANGER** (flash voltage)
-- GPIO16-17: PSRAM (WROVER only)
-- GPIO34-39: Input only, no pulls
+**ESP32 Family:**
+- Original ESP32: `GPIO6`–`11` Flash (**NEVER USE**), `GPIO12` Strapping (**DANGER**: 1.8V flash voltage trap), `GPIO16`–`17` PSRAM (WROVER only), `GPIO34`–`39` Input-only (no internal pulls)
+- ESP32-S2 / S3: `GPIO26`–`32` Flash (**NEVER USE**), `GPIO45` Strapping (**DANGER**: VDD_SPI 1.8V voltage select), `GPIO46` Input-only on **ESP32-S2** (bidirectional strapping pin on ESP32-S3); **ESP32-S3 Octal PSRAM (N4R8 / N8R8 / N16R8)**: `GPIO33`–`37` RESERVED for Octal PSRAM
+- ESP32-C2 / C3: `GPIO12`–`17` Flash; ESP32-C5: `GPIO16`–`22` Flash (`GPIO15` PSRAM CS); ESP32-C6: `GPIO24`–`30` Flash (`GPIO30` = SPID); ESP32-C61 / H2: `GPIO15`–`21` Flash (`GPIO14` PSRAM on C61 SiP)
+- ESP32-H4: Integrated DC-DC buck regulator (requires external inductor/cap per schematic) for ultra-low-power BLE 5.4/6.0 & 802.15.4
+- ESP32-P4: Dedicated flash pads; higher active current under 360–400 MHz dual-core + MIPI/H.264 load (size 3.3V rail ≥1A) and programmable internal LDOs for MIPI/SDMMC
 
 ---

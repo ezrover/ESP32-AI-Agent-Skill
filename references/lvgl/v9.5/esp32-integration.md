@@ -26,8 +26,8 @@
 The `esp_lvgl_port` component handles LVGL initialization, tick management, and FreeRTOS task creation automatically. This is the preferred method.
 
 ```bash
-# Add dependencies
-idf.py add-dependency "espressif/esp_lvgl_port^2.3.0"
+# Add dependencies (note: for new projects, prefer LVGL v9.6 — see ../v9.6/esp32-integration.md)
+idf.py add-dependency "espressif/esp_lvgl_port^2.9.3"
 idf.py add-dependency "lvgl/lvgl^9.5.*"
 ```
 
@@ -53,12 +53,12 @@ Install via Arduino Library Manager or PlatformIO:
 2. Copy `lv_conf_template.h` to Arduino libraries root as `lv_conf.h`
 3. Change `#if 0` to `#if 1` in `lv_conf.h`
 
-**PlatformIO (platformio.ini):**
+**PlatformIO (`platformio.ini` using `pioarduino` for modern ESP-IDF 5.5 / Arduino 3.x):**
 ```ini
 [env:esp32dev]
-platform = espressif32
+platform = https://github.com/pioarduino/platform-espressif32/releases/download/stable/platform-espressif32.zip
 board = esp32dev
-framework = espidf
+framework = arduino
 lib_deps =
     lvgl/lvgl@^9.5.0
 ```
@@ -100,10 +100,9 @@ Chip-specific defaults use `sdkconfig.defaults.esp32s3` naming.
 ### Adding Display Driver (ESP-IDF)
 
 ```bash
-# Example: ILI9341
+# Example: ILI9341 (external registry component)
 idf.py add-dependency "espressif/esp_lcd_ili9341"
-# Example: ST7789
-idf.py add-dependency "espressif/esp_lcd_st7789"
+# Note: ST7789 (`esp_lcd_new_panel_st7789`) is built directly into ESP-IDF's `esp_lcd` component — no extra dependency needed
 # Example: Round display
 idf.py add-dependency "espressif/esp_lcd_gc9a01^2.0.0"
 ```
@@ -150,7 +149,6 @@ esp_lcd_panel_io_spi_config_t io_config = {
     .lcd_param_bits = 8,
     .spi_mode = 0,
     .trans_queue_depth = 10,
-    .on_color_trans_done = notify_lvgl_flush_ready,  // Callback for async
 };
 ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi(LCD_HOST, &io_config, &io_handle));
 ```
@@ -183,10 +181,10 @@ gpio_set_level(PIN_NUM_BCKL, 1);
 #define DISP_HOR_RES    320
 #define DISP_VER_RES    240
 
-// Draw buffers
-#define DRAW_BUF_SIZE   (DISP_HOR_RES * 40)  // 40 lines
-static lv_color_t buf1[DRAW_BUF_SIZE];
-static lv_color_t buf2[DRAW_BUF_SIZE];  // Double buffering
+// Draw buffers (RGB565 = 2 bytes/pixel; do not use sizeof(lv_color_t) which is 3 bytes in LVGL v9)
+#define DRAW_BUF_BYTES  (DISP_HOR_RES * 40 * LV_COLOR_FORMAT_GET_SIZE(LV_COLOR_FORMAT_RGB565))
+LV_ATTRIBUTE_MEM_ALIGN static uint8_t buf1[DRAW_BUF_BYTES];
+LV_ATTRIBUTE_MEM_ALIGN static uint8_t buf2[DRAW_BUF_BYTES];  // Double buffering
 
 // Flush callback
 static void disp_flush_cb(lv_display_t * disp, const lv_area_t * area, uint8_t * px_map) {
@@ -217,6 +215,12 @@ void lvgl_display_init(void) {
     lv_display_set_buffers(disp, buf1, buf2, sizeof(buf1),
                            LV_DISPLAY_RENDER_MODE_PARTIAL);
     lv_display_set_color_format(disp, LV_COLOR_FORMAT_RGB565);
+
+    // Register transfer-done callback with disp as user_ctx
+    const esp_lcd_panel_io_callbacks_t cbs = {
+        .on_color_trans_done = notify_lvgl_flush_ready,
+    };
+    ESP_ERROR_CHECK(esp_lcd_panel_io_register_event_callbacks(io_handle, &cbs, disp));
 }
 ```
 
@@ -301,10 +305,12 @@ idf.py add-dependency "espressif/esp_lcd_touch_cst816s"
 idf.py add-dependency "espressif/esp_lcd_touch_xpt2046"
 ```
 
-### I2C Bus Initialization
+### I2C Bus Initialization (Modern ESP-IDF v5.2+ / v6.0 `driver/i2c_master.h`)
+
+> Note: Legacy `driver/i2c.h` (`i2c_param_config`/`i2c_driver_install`) is deprecated/EOL in ESP-IDF v6.0 (scheduled for removal in v7.0). Always use `driver/i2c_master.h` below.
 
 ```c
-#include "driver/i2c.h"
+#include "driver/i2c_master.h"
 #include "esp_lcd_touch.h"
 
 #define TOUCH_I2C_NUM       I2C_NUM_0
@@ -314,16 +320,16 @@ idf.py add-dependency "espressif/esp_lcd_touch_xpt2046"
 #define PIN_NUM_TOUCH_INT   17
 #define PIN_NUM_TOUCH_RST   -1       // Optional
 
-i2c_config_t i2c_cfg = {
-    .mode = I2C_MODE_MASTER,
+i2c_master_bus_handle_t i2c_bus = NULL;
+i2c_master_bus_config_t i2c_bus_cfg = {
+    .i2c_port = TOUCH_I2C_NUM,
     .sda_io_num = PIN_NUM_TOUCH_SDA,
     .scl_io_num = PIN_NUM_TOUCH_SCL,
-    .sda_pullup_en = GPIO_PULLUP_ENABLE,
-    .scl_pullup_en = GPIO_PULLUP_ENABLE,
-    .master.clk_speed = TOUCH_I2C_CLK_HZ,
+    .clk_source = I2C_CLK_SRC_DEFAULT,
+    .glitch_ignore_cnt = 7,
+    .flags.enable_internal_pullup = true,
 };
-ESP_ERROR_CHECK(i2c_param_config(TOUCH_I2C_NUM, &i2c_cfg));
-ESP_ERROR_CHECK(i2c_driver_install(TOUCH_I2C_NUM, I2C_MODE_MASTER, 0, 0, 0));
+ESP_ERROR_CHECK(i2c_new_master_bus(&i2c_bus_cfg, &i2c_bus));
 ```
 
 ### GT911 Touch Controller
@@ -336,9 +342,9 @@ esp_lcd_touch_handle_t touch_handle = NULL;
 esp_lcd_panel_io_handle_t tp_io_handle = NULL;
 esp_lcd_panel_io_i2c_config_t tp_io_config =
     ESP_LCD_TOUCH_IO_I2C_GT911_CONFIG();
+tp_io_config.scl_speed_hz = TOUCH_I2C_CLK_HZ;
 
-ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(
-    (esp_lcd_i2c_bus_handle_t)TOUCH_I2C_NUM, &tp_io_config, &tp_io_handle));
+ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(i2c_bus, &tp_io_config, &tp_io_handle));
 
 esp_lcd_touch_config_t tp_cfg = {
     .x_max = 800,
@@ -365,9 +371,9 @@ ESP_ERROR_CHECK(esp_lcd_touch_new_i2c_gt911(tp_io_handle, &tp_cfg, &touch_handle
 
 esp_lcd_panel_io_i2c_config_t tp_io_config =
     ESP_LCD_TOUCH_IO_I2C_FT5x06_CONFIG();
+tp_io_config.scl_speed_hz = TOUCH_I2C_CLK_HZ;
 
-ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(
-    (esp_lcd_i2c_bus_handle_t)TOUCH_I2C_NUM, &tp_io_config, &tp_io_handle));
+ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(i2c_bus, &tp_io_config, &tp_io_handle));
 
 esp_lcd_touch_config_t tp_cfg = {
     .x_max = 320,
@@ -390,9 +396,9 @@ ESP_ERROR_CHECK(esp_lcd_touch_new_i2c_ft5x06(tp_io_handle, &tp_cfg, &touch_handl
 
 esp_lcd_panel_io_i2c_config_t tp_io_config =
     ESP_LCD_TOUCH_IO_I2C_CST816S_CONFIG();
+tp_io_config.scl_speed_hz = TOUCH_I2C_CLK_HZ;
 
-ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(
-    (esp_lcd_i2c_bus_handle_t)TOUCH_I2C_NUM, &tp_io_config, &tp_io_handle));
+ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(i2c_bus, &tp_io_config, &tp_io_handle));
 
 esp_lcd_touch_config_t tp_cfg = {
     .x_max = 240,
@@ -493,17 +499,21 @@ CONFIG_SPIRAM_RODATA=y
 ### PSRAM Buffer Allocation
 
 ```c
-// Allocate LVGL draw buffers in PSRAM (for large displays)
-#define DRAW_BUF_SIZE   (DISP_HOR_RES * DISP_VER_RES)  // Full framebuffer
-static lv_color_t *buf1 = (lv_color_t *)heap_caps_malloc(
-    DRAW_BUF_SIZE * sizeof(lv_color_t), MALLOC_CAP_SPIRAM);
-static lv_color_t *buf2 = (lv_color_t *)heap_caps_malloc(
-    DRAW_BUF_SIZE * sizeof(lv_color_t), MALLOC_CAP_SPIRAM);
+// Allocate LVGL draw buffers in PSRAM (for large RGB565 displays)
+#define DRAW_BUF_PIXELS (DISP_HOR_RES * DISP_VER_RES)  // Full framebuffer
+static uint8_t *buf1 = NULL;
+static uint8_t *buf2 = NULL;
 
-// For direct mode (full framebuffer in PSRAM)
-lv_display_set_buffers(disp, buf1, buf2,
-    DRAW_BUF_SIZE * sizeof(lv_color_t),
-    LV_DISPLAY_RENDER_MODE_DIRECT);
+static void init_psram_draw_buffers(lv_display_t *disp) {
+    size_t buf_bytes = DRAW_BUF_PIXELS * LV_COLOR_FORMAT_GET_SIZE(LV_COLOR_FORMAT_RGB565);
+    buf1 = (uint8_t *)heap_caps_malloc(buf_bytes, MALLOC_CAP_SPIRAM);
+    buf2 = (uint8_t *)heap_caps_malloc(buf_bytes, MALLOC_CAP_SPIRAM);
+    assert(buf1 != NULL && buf2 != NULL);
+
+    // For direct mode (full framebuffer in PSRAM)
+    lv_display_set_buffers(disp, buf1, buf2, buf_bytes,
+        LV_DISPLAY_RENDER_MODE_DIRECT);
+}
 ```
 
 ### PSRAM Performance Considerations
@@ -591,10 +601,11 @@ void *dma_buf = heap_caps_malloc(buf_size, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL)
 Double buffering is critical for performance. While one buffer is being flushed to the display, LVGL renders into the other.
 
 ```c
-// Partial mode with double buffering (recommended for SPI displays)
+// Partial mode with double buffering (recommended for RGB565 SPI displays)
 #define BUF_LINES   40  // 10-25% of vertical resolution
-static lv_color_t buf1[DISP_HOR_RES * BUF_LINES];
-static lv_color_t buf2[DISP_HOR_RES * BUF_LINES];
+#define BUF_BYTES   (DISP_HOR_RES * BUF_LINES * LV_COLOR_FORMAT_GET_SIZE(LV_COLOR_FORMAT_RGB565))
+LV_ATTRIBUTE_MEM_ALIGN static uint8_t buf1[BUF_BYTES];
+LV_ATTRIBUTE_MEM_ALIGN static uint8_t buf2[BUF_BYTES];
 
 lv_display_set_buffers(disp, buf1, buf2,
     sizeof(buf1), LV_DISPLAY_RENDER_MODE_PARTIAL);
@@ -849,7 +860,7 @@ ESP_LOGI(TAG, "LVGL mem: used %d%%, frag %d%%",
 #include "esp_log.h"
 #include "esp_err.h"
 #include "driver/spi_master.h"
-#include "driver/i2c.h"
+#include "driver/i2c_master.h"
 #include "driver/gpio.h"
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_vendor.h"
@@ -875,6 +886,7 @@ ESP_LOGI(TAG, "LVGL mem: used %d%%, frag %d%%",
 #define TOUCH_SCL       16
 #define TOUCH_INT       17
 
+static esp_lcd_panel_io_handle_t io_handle = NULL;
 static esp_lcd_panel_handle_t panel_handle = NULL;
 static esp_lcd_touch_handle_t touch_handle = NULL;
 
@@ -891,7 +903,6 @@ static void init_spi_display(void) {
     ESP_ERROR_CHECK(spi_bus_initialize(LCD_SPI_HOST, &bus_cfg, SPI_DMA_CH_AUTO));
 
     // Panel IO
-    esp_lcd_panel_io_handle_t io_handle = NULL;
     esp_lcd_panel_io_spi_config_t io_config = {
         .dc_gpio_num = LCD_DC,
         .cs_gpio_num = LCD_CS,
@@ -920,22 +931,22 @@ static void init_spi_display(void) {
 }
 
 static void init_i2c_touch(void) {
-    i2c_config_t i2c_cfg = {
-        .mode = I2C_MODE_MASTER,
+    i2c_master_bus_handle_t i2c_bus = NULL;
+    i2c_master_bus_config_t i2c_bus_cfg = {
+        .i2c_port = I2C_NUM_0,
         .sda_io_num = TOUCH_SDA,
         .scl_io_num = TOUCH_SCL,
-        .sda_pullup_en = GPIO_PULLUP_ENABLE,
-        .scl_pullup_en = GPIO_PULLUP_ENABLE,
-        .master.clk_speed = 400000,
+        .clk_source = I2C_CLK_SRC_DEFAULT,
+        .glitch_ignore_cnt = 7,
+        .flags.enable_internal_pullup = true,
     };
-    ESP_ERROR_CHECK(i2c_param_config(I2C_NUM_0, &i2c_cfg));
-    ESP_ERROR_CHECK(i2c_driver_install(I2C_NUM_0, I2C_MODE_MASTER, 0, 0, 0));
+    ESP_ERROR_CHECK(i2c_new_master_bus(&i2c_bus_cfg, &i2c_bus));
 
     esp_lcd_panel_io_handle_t tp_io = NULL;
     esp_lcd_panel_io_i2c_config_t tp_io_config =
         ESP_LCD_TOUCH_IO_I2C_FT5x06_CONFIG();
-    ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(
-        (esp_lcd_i2c_bus_handle_t)I2C_NUM_0, &tp_io_config, &tp_io));
+    tp_io_config.scl_speed_hz = 400000;
+    ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(i2c_bus, &tp_io_config, &tp_io));
 
     esp_lcd_touch_config_t tp_cfg = {
         .x_max = LCD_H_RES,
@@ -994,6 +1005,7 @@ void app_main(void) {
 
     // Add display
     const lvgl_port_display_cfg_t disp_cfg = {
+        .io_handle = io_handle,
         .panel_handle = panel_handle,
         .buffer_size = LCD_H_RES * 40,
         .double_buffer = true,

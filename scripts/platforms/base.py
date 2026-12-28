@@ -65,7 +65,7 @@ class Pin:
         adc_channel: ADC channel identifier if the pin has ADC capability,
             e.g., "ADC1_CH0", "ADC2_CH4". None if no ADC capability.
         dac_channel: DAC channel identifier if the pin has DAC capability,
-            e.g., "DAC1", "DAC2". None if no DAC capability. Only ESP32 has DAC.
+            e.g., "DAC1", "DAC2". None if no DAC capability. Only ESP32 and ESP32-S2 have DAC.
         touch_channel: Touch sensing channel identifier if supported,
             e.g., "TOUCH0". None if no touch capability. ESP32-specific.
         pwm_capable: Whether the pin supports hardware PWM output.

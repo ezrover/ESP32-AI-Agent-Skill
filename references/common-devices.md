@@ -19,9 +19,9 @@ Cross-platform device/module reference for Raspberry Pi and ESP32 GPIO configura
   - [ADS1115](#ads1115-16-bit-adc-4-channel)
   - [INA219](#ina219-currentvoltagepower-monitor)
 - [Category 4: Displays](#category-4-displays)
-  - [SSD1306](#ssd1306-oled-display-128x64-or-128x32)
-  - [ST7789](#st7789-tft-color-display-typically-240x240-or-240x320)
-  - [HD44780](#hd44780-character-lcd-16x2-or-20x4-via-pcf8574-i2c-backpack)
+  - [SSD1306](#ssd1306-oled-display-12864-or-12832)
+  - [ST7789](#st7789-tft-color-display-typically-240240-or-240320)
+  - [HD44780](#hd44780-character-lcd-162-or-204-via-pcf8574-i2c-backpack)
   - [e-Paper / e-Ink Display](#e-paper--e-ink-display-waveshare-style)
 - [Category 5: Communication](#category-5-communication)
   - [nRF24L01](#nrf24l01-24ghz-radio-transceiver)
@@ -39,6 +39,11 @@ Cross-platform device/module reference for Raspberry Pi and ESP32 GPIO configura
   - [Rotary Encoder](#rotary-encoder-incremental-with-push-button)
   - [Relay Modules](#relay-modules-1248-channel)
   - [MAX31855 / MAX6675](#max31855--max6675-thermocouple-interface)
+  - [SX1262 (Modern LoRa)](#sx1262-modern-sub-ghz-lora-transceiver--successor-to-sx1276)
+  - [W5500 (10/100 SPI Ethernet)](#w5500-10100-mbps-hardware-tcpip-spi-ethernet)
+  - [SHT40 / SHT41 / SHTC3](#sht40--sht41--shtc3-modern-sensirion-temphumidity)
+  - [QMI8658 (6-Axis IMU)](#qmi8658--qmi8658c-6-axis-imu--common-on-waveshare-boards)
+  - [ES8311 (I2S Audio Codec)](#es8311-mono-i2s-audio-codec--ai-voice--smart-speakers)
 - [I2C Address Collision Map](#i2c-address-collision-map)
 
 ---
@@ -846,22 +851,104 @@ Cross-platform device/module reference for Raspberry Pi and ESP32 GPIO configura
 
 ---
 
+### SX1262 (Modern Sub-GHz LoRa Transceiver — Successor to SX1276)
+
+| Field | Value |
+|-------|-------|
+| Interface | SPI, GPIO |
+| Required Pins | MOSI, MISO, SCLK, NSS/CS, RST, BUSY (input), DIO1 (interrupt) |
+| I2C Address | N/A |
+| Voltage | 1.8–3.7V (3.3V typical) |
+| Pull-ups | N/A |
+
+**ESP32 Notes:**
+- Standard LoRa radio on modern ESP32-S3/C6 Meshtastic and LoRaWAN boards (Heltec V3, LilyGO T-Deck/T-Beam Supreme, Waveshare LoRa)
+- **BUSY** pin MUST be wired to an input-capable GPIO and checked before SPI commands
+- **DIO1** replaces SX1276's DIO0 as primary IRQ; supports RadioLib (`SX1262`) and ESP-IDF SPI drivers
+- Antenna MUST be attached before TX to avoid PA damage
+
+---
+
+### W5500 (10/100 Mbps Hardware TCP/IP SPI Ethernet)
+
+| Field | Value |
+|-------|-------|
+| Interface | SPI, GPIO |
+| Required Pins | MOSI, MISO, SCLK, CS, INT (optional), RST (optional) |
+| I2C Address | N/A |
+| Voltage | 3.3V (5V-tolerant I/O on bare IC, power strictly 3.3V) |
+| Pull-ups | N/A |
+
+**ESP32 Notes:**
+- Native first-class support in ESP-IDF (`esp_eth_mac_new_w5500` / `espressif/esp_eth`) and Waveshare `ESP32-S3-ETH`
+- Strongly preferred over legacy ENC28J60 (10× faster, 100 Mbps, far lower CPU overhead)
+
+---
+
+### SHT40 / SHT41 / SHTC3 (Modern Sensirion Temp/Humidity)
+
+| Field | Value |
+|-------|-------|
+| Interface | I2C |
+| Required Pins | SDA, SCL |
+| I2C Address | SHT40/41: `0x44` (standard), `0x45` (B variant). SHTC3: `0x70` (fixed) |
+| Voltage | SHT40/41: 1.08–3.6V; SHTC3: 1.62–3.6V (3.3V standard) |
+| Pull-ups | 4.7kΩ on SDA/SCL (usually onboard breakout) |
+
+**ESP32 Notes:**
+- Modern replacement for DHT22/SHT31; SHTC3 (`0x70`) is onboard many Waveshare e-Paper ESP32-S3 boards
+- Watch `0x44` collision with INA219/SHT31 and `0x70` collision with TCA9548A I2C mux
+
+---
+
+### QMI8658 / QMI8658C (6-Axis IMU — Common on Waveshare Boards)
+
+| Field | Value |
+|-------|-------|
+| Interface | I2C (primary), SPI |
+| Required Pins | SDA, SCL. Optional: INT1, INT2 |
+| I2C Address | `0x6B` (default on Waveshare) or `0x6A` |
+| Voltage | 1.71–3.6V (3.3V standard) |
+| Pull-ups | Onboard Waveshare dev boards |
+
+---
+
+### ES8311 (Mono I2S Audio Codec — AI Voice & Smart Speakers)
+
+| Field | Value |
+|-------|-------|
+| Interface | I2C (control) + I2S (audio data: MCLK, BCLK, WS/LRCK, DOUT, DIN) |
+| Required Pins | I2C SDA/SCL + I2S MCLK/BCLK/WS/DOUT/DIN + optional PA_EN GPIO |
+| I2C Address | `0x18` (default) or `0x19` |
+| Voltage | 3.3V |
+| Pull-ups | 4.7kΩ on I2C control lines |
+
+**ESP32 Notes:**
+- Standard audio DAC/ADC codec on Waveshare ESP32-S3/C6/P4 Touch LCD/AMOLED voice boards; often paired with `ES7210` (I2C `0x40`/`0x41`) 4-ch mic ADC for `esp-sr` echo cancellation
+- Use modern ESP-IDF `driver/i2s_std.h` + `espressif/esp_codec_dev` component
+
+---
+
 ## I2C Address Collision Map
 
 | Address | Devices | Resolution |
 |---------|---------|------------|
-| 0x76 | BME280, BMP280, MS5611 | Use alternate 0x77 for one device, or I2C multiplexer |
-| 0x77 | BME280 (alt), BMP280 (alt) | Only one per bus at this address |
-| 0x40 | INA219, PCA9685, HDC1080 | Change address via A0/A1 pins |
-| 0x44 | SHT31, INA219 (A1=VDD,A0=GND) | Change INA219 address via A0/A1 |
-| 0x45 | SHT31 (alt), INA219 (alt) | Change INA219 address via A0/A1 |
+| 0x18–0x19 | ES8311 audio codec | Check CE pin (`0x18` vs `0x19`) |
+| 0x20–0x27 | MCP23017 (A0-A2), PCF8574, HD44780 backpack, CH422G (`0x24`) | Configure A0-A2 to avoid overlap |
+| 0x27 | PCF8574 (HD44780 backpack), MCP23017 (A0-A2 all high) | Change MCP23017 address |
 | 0x3C | SSD1306, SH1106 | Different drivers, unlikely to use both |
 | 0x3D | SSD1306 (alt) | Rare collision |
+| 0x40 | INA219, PCA9685, HDC1080, ES7210 | Change address via A0/A1 pins |
+| 0x42 | NEO-GPS (I2C mode) | Uncommon, rarely conflicts |
+| 0x44 | SHT31, SHT40/41, INA219 (A1=VDD,A0=GND) | Change INA219 address via A0/A1 |
+| 0x45 | SHT31 (alt), SHT40-B, INA219 (alt) | Change INA219 address via A0/A1 |
+| 0x48–0x4B | ADS1115 (configurable), TMP102 | Configure ADS1115 to non-conflicting address |
+| 0x51 | PCF85063 RTC (Waveshare boards) | Dedicated RTC address |
 | 0x68 | MPU6050, DS3231 RTC | Set MPU6050 to 0x69 (AD0→VDD) |
 | 0x69 | MPU6050 (alt) | Rare collision |
-| 0x48–0x4B | ADS1115 (configurable), TMP102 | Configure ADS1115 to non-conflicting address |
-| 0x20–0x27 | MCP23017 (A0-A2), PCF8574, HD44780 backpack | Configure A0-A2 to avoid overlap |
-| 0x27 | PCF8574 (HD44780 backpack), MCP23017 (A0-A2 all high) | Change MCP23017 address |
-| 0x42 | NEO-GPS (I2C mode) | Uncommon, rarely conflicts |
+| 0x6A–0x6B | QMI8658 IMU | Configurable SA0 pin |
+| 0x70 | SHTC3, TCA9548A (default) | Shift TCA9548A to `0x71`–`0x77` if SHTC3 present |
+| 0x76 | BME280, BMP280, MS5611 | Use alternate 0x77 for one device, or I2C multiplexer |
+| 0x77 | BME280 (alt), BMP280 (alt) | Only one per bus at this address |
 
 When address conflicts cannot be resolved via address pins, use a TCA9548A I2C multiplexer. Each TCA9548A has 8 channels and its own configurable address (0x70-0x77), supporting up to 64 separate I2C buses from a single host bus.

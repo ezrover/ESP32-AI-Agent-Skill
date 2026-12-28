@@ -128,8 +128,10 @@ R = (3.3V - 0.4V) / 3mA = 967Ω minimum
 
 **ESP32:**
 - Any GPIO pair works via GPIO matrix — no fixed pins
-- Convention: GPIO21 (SDA), GPIO22 (SCL)
-- Do NOT use input-only pins (GPIO34-39) — they cannot drive SDA
+- Convention: GPIO21 (SDA), GPIO22 (SCL) on original ESP32/C6; GPIO8/9 on S2/S3/C3
+- Do NOT use input-only pins (GPIO34-39 on ESP32; GPIO46 on ESP32-S2) — they cannot drive SDA (on ESP32-S3, GPIO46 is bidirectional `I/O/T` but is a boot strapping pin)
+- **ESP-IDF v5.2+ / v6.0:** Use `driver/i2c_master.h` (`i2c_new_master_bus`, `i2c_master_bus_add_device`, CMake `REQUIRES esp_driver_i2c`). Legacy `driver/i2c.h` is deprecated/EOL in ESP-IDF v6.0 (scheduled for removal in v7.0).
+- **ESP32-P4:** Additionally features an **I3C** controller alongside 2× HP I2C + LP I2C.
 
 ---
 
@@ -408,10 +410,10 @@ Other formats exist (7E1, 8E1, etc.) but 8N1 covers 95%+ of use cases.
 - Uses SocketCAN interface
 
 **ESP32:**
-- Built-in TWAI controller (CAN 2.0B compatible)
-- Only needs external transceiver (e.g., SN65HVD230)
-- Common pins: GPIO4 (TX), GPIO5 (RX) — but any GPIO works
-- ESP-IDF and Arduino libraries available
+- Built-in TWAI controller (CAN 2.0B compatible across ESP32/S2/S3/C3/C6/H2/P4; **CAN FD** supported on **ESP32-C5**)
+- Only needs external transceiver (e.g., SN65HVD230 or TJA1051T/3 for 3.3V)
+- Common pins: GPIO4 (TX), GPIO5 (RX) — but any output/input GPIO works via GPIO matrix
+- ESP-IDF (`esp_driver_twai`) and Arduino libraries available
 
 ---
 
@@ -445,12 +447,14 @@ Other formats exist (7E1, 8E1, etc.) but 8N1 covers 95%+ of use cases.
 
 ### ESP32 ADC Attenuation
 
-| Attenuation | Input Range | Notes |
-|-------------|-------------|-------|
-| 0 dB | 0-1.1V | Highest accuracy |
-| 2.5 dB | 0-1.5V | |
-| 6 dB | 0-2.2V | |
-| 11 dB | 0-3.3V | Full range, lower accuracy |
+| Attenuation | ESP-IDF v5.2+/v6.0 Constant | Input Range | Notes |
+|-------------|-----------------------------|-------------|-------|
+| 0 dB | `ADC_ATTEN_DB_0` | 0–1.1V (approx.) | Highest accuracy |
+| 2.5 dB | `ADC_ATTEN_DB_2_5` | 0–1.5V | |
+| 6 dB | `ADC_ATTEN_DB_6` | 0–2.2V | |
+| 12 dB | `ADC_ATTEN_DB_12` *(replaces deprecated `ADC_ATTEN_DB_11`)* | 0–3.1V/3.3V | Full range; use `adc_cali` (`esp_adc/adc_cali.h`) or `analogReadMilliVolts()` |
+
+*Note: In ESP-IDF v5.0+ and v6.0, use `esp_adc/adc_oneshot.h` (or `esp_adc/adc_continuous.h`) with CMake `REQUIRES esp_adc`. Legacy `driver/adc.h` was removed in ESP-IDF v6.0.*
 
 ### External ADC Options
 
@@ -477,9 +481,9 @@ Other formats exist (7E1, 8E1, etc.) but 8N1 covers 95%+ of use cases.
 - Many HATs include ADC chips
 
 **ESP32:**
-- ADC1 (GPIO32-39): **Always available**, even with WiFi active
-- ADC2 (GPIO0-27 subset): **Unusable when WiFi or Bluetooth active**
-- Design rule: Use ADC1 pins for analog if project uses WiFi
-- Non-linear at extremes — calibration improves accuracy
+- **Original ESP32 / S2 / S3:** ADC1 is always available even with Wi-Fi active; ADC2 is **unusable when Wi-Fi is active**.
+- **ESP32-C3:** `ADC1` (`GPIO0`–`4`) is Wi-Fi safe; `GPIO5` (`ADC2_CH0`) conflicts with Wi-Fi and has Errata `[ADC-183]` (no ADC2 DMA).
+- **ESP32-C2 / C5 / C6 / C61 / H2 / H4 / P4:** **No ADC2/Wi-Fi conflict** — all ADC channels operate reliably at all times.
+- Non-linear near rails — always apply factory eFuse calibration (`esp_adc/adc_cali_scheme.h` in ESP-IDF or `analogReadMilliVolts()` in Arduino-ESP32 v3.x).
 
 ---

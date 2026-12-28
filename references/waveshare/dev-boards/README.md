@@ -7,10 +7,10 @@
 - [Chip Family Quick Reference](#chip-family-quick-reference)
 - [Common Onboard Peripherals](#common-onboard-peripherals)
 
-> Last updated: 2026-04-13
-> Source: Waveshare official product pages and wiki
+> Last updated: 2026-12-27
+> Source: Waveshare official product pages and wiki (`waveshare.com/wiki`, `docs.waveshare.com`)
 
-This directory contains comprehensive reference files for all Waveshare development boards based on Espressif ESP32-family chips (ESP32, ESP32-S2, ESP32-S3, ESP32-C3, ESP32-C6, ESP32-H2).
+This directory contains comprehensive reference files for Waveshare development boards based on Espressif ESP32-family chips (ESP32, ESP32-S2, ESP32-S3, ESP32-C3, ESP32-C5, ESP32-C6, ESP32-H2, ESP32-P4).
 
 ---
 
@@ -18,9 +18,11 @@ This directory contains comprehensive reference files for all Waveshare developm
 
 | File | Contents |
 |------|----------|
-| [esp32-s3-touch-lcd.md](esp32-s3-touch-lcd.md) | ESP32-S3 Touch LCD boards (1.28" through 7") |
+| [esp32-s3-touch-lcd.md](esp32-s3-touch-lcd.md) | ESP32-S3 Touch LCD & AMOLED boards (1.28" through 7") |
 | [esp32-s3-lcd.md](esp32-s3-lcd.md) | ESP32-S3 LCD boards WITHOUT touch |
-| [esp32-c6-lcd.md](esp32-c6-lcd.md) | All ESP32-C6 based boards (LCD, AMOLED, general) |
+| [esp32-p4.md](esp32-p4.md) | ESP32-P4 multimedia & MIPI-DSI board summaries (4B, 5", 7B, 10.1", Knob, Nano; pins via Wiki schematic) |
+| [esp32-c5.md](esp32-c5.md) | ESP32-C5 dual-band Wi-Fi 6 Touch AMOLED/LCD board summaries (1.54", 1.8"; pins via Wiki schematic) |
+| [esp32-c6-lcd.md](esp32-c6-lcd.md) | ESP32-C6 boards (LCD, AMOLED 1.32"–1.8" detailed; 1.64" & 2.16" summary rows below) |
 | [esp32-general.md](esp32-general.md) | General purpose ESP32 dev boards (non-display) |
 | [esp32-camera.md](esp32-camera.md) | Camera and thermal imaging boards |
 | [esp32-e-paper.md](esp32-e-paper.md) | E-paper / e-ink driver boards |
@@ -41,7 +43,7 @@ This directory contains comprehensive reference files for all Waveshare developm
 | ESP32-S3-Touch-LCD-2 | 2.0" IPS | 240x320 | CST816D (I2C) | ST7789T3 (SPI) | 16MB/8MB |
 | ESP32-S3-Touch-LCD-2.1 | 2.1" IPS Round | 480x480 | Capacitive (I2C) | ST7701S (RGB) | 16MB/8MB |
 | ESP32-S3-Touch-LCD-2.8 | 2.8" IPS | 240x320 | Capacitive (I2C) | ST7789 (SPI) | 16MB/8MB |
-| ESP32-S3-Touch-LCD-2.8C | 2.8" IPS Round | 480x480 | CST816 (I2C) | ST77916 (QSPI) | 16MB/8MB |
+| ESP32-S3-Touch-LCD-2.8C | 2.8" IPS Round | 480x480 | GT911 (I2C) | ST7701S (RGB) | 16MB/8MB |
 | ESP32-S3-Touch-LCD-3.49 | 3.49" IPS Bar | 172x640 | AXS15231B (I2C) | AXS15231B (QSPI) | 16MB/8MB |
 | ESP32-S3-Touch-LCD-3.5 | 3.5" IPS | 320x480 | FT6336 (I2C) | ST7796 (SPI) | 16MB/8MB |
 | ESP32-S3-Touch-LCD-3.5B | 3.5" IPS | 320x480 | FT6336 (I2C) | ST7796 (QSPI) | 16MB/8MB |
@@ -94,10 +96,31 @@ This directory contains comprehensive reference files for all Waveshare developm
 | ESP32-C6-GEEK | 1.14" | 240x135 | No | ST7789 (SPI) | 16MB |
 | ESP32-C6-Touch-AMOLED-1.32 | 1.32" AMOLED Round | 466x466 | CST820 (I2C) | CO5300 (QSPI) | 16MB |
 | ESP32-C6-Touch-AMOLED-1.43 | 1.43" AMOLED Round | 466x466 | Capacitive (I2C) | CO5300 (QSPI) | 16MB |
+| ESP32-C6-Touch-AMOLED-1.64 *(summary)* | 1.64" AMOLED (CNC Case) | 280x456 | Capacitive (I2C) | QSPI | 16MB |
 | ESP32-C6-Touch-AMOLED-1.8 | 1.8" AMOLED | 368x448 | FT3168/FT6146 (I2C) | SH8601 (QSPI) | 16MB |
+| ESP32-C6-Touch-AMOLED-2.16 *(summary)* | 2.16" AMOLED (Dual Mic) | 480x480 | Capacitive (I2C) | QSPI | 16MB |
 | ESP32-C6-Zero | None | N/A | No | N/A | 4MB |
 | ESP32-C6-Pico | None | N/A | No | N/A | 4MB |
 | ESP32-C6-DEV-KIT-N8 | None | N/A | No | N/A | 8MB |
+
+### ESP32-C5 Boards (Dual-Band Wi-Fi 6)
+
+| Board | Display | Resolution | Touch | Controller | Flash/PSRAM |
+|-------|---------|-----------|-------|------------|-------------|
+| ESP32-C5-Touch-AMOLED-1.8 | 1.8" AMOLED | 368x448 | FT3168 (I2C) | SH8601 (QSPI) | 16MB/8MB |
+| ESP32-C5-Touch-LCD-1.54 | 1.54" IPS | 240x240 | Capacitive (I2C) | SPI | 16MB/- |
+
+### ESP32-P4 Boards (MIPI-DSI Multimedia & HMI)
+
+| Board | Display | Resolution | Touch | Wireless Co-Proc | Flash/PSRAM |
+|-------|---------|-----------|-------|------------------|-------------|
+| ESP32-P4-NANO | External MIPI-DSI | Up to 1080p | External I2C | ESP32-C6 (SDIO) | 16-32MB/32MB |
+| ESP32-P4-WIFI6-Touch-LCD-4B | 4.0" IPS (86 Box) | 720x720 | 5-pt Cap (I2C) | ESP32-C6 (SDIO) | 32MB/32MB |
+| ESP32-P4-WIFI6-Touch-LCD-5 | 5.0" HD IPS | 720x1280 | Cap (I2C) | ESP32-C6 (SDIO) | 32MB/32MB |
+| ESP32-P4-WIFI6-Touch-LCD-7B | 7.0" IPS (RS485/CAN) | 1024x600 | 5-pt Cap (I2C) | ESP32-C6 (SDIO) | 32MB/32MB |
+| ESP32-P4-WIFI6-Touch-LCD-10.1 | 10.1" IPS | 800x1280 | 10-pt Cap (I2C) | ESP32-C6 (SDIO) | 32MB/32MB |
+| ESP32-P4-Knob-Touch-AMOLED-1.75 | 1.75" AMOLED Knob | 466x466 | Cap (I2C) | Co-proc | 32MB/32MB |
+| ESP32-P4-WIFI6-DB / POE-ETH | External MIPI-DSI | Up to 1080p | External I2C | ESP32-C5 / PoE Eth | 32MB/32MB |
 
 ### ESP32-S3 General Purpose Boards
 
@@ -138,8 +161,10 @@ This directory contains comprehensive reference files for all Waveshare developm
 |------|-------------|-------|----------|------|-----------|---------------|
 | ESP32 | Xtensa LX6 | 2 | 240 MHz | 802.11 b/g/n | BT 4.2 + BLE | No |
 | ESP32-S3 | Xtensa LX7 | 2 | 240 MHz | 802.11 b/g/n | BLE 5.0 | No |
-| ESP32-C6 | RISC-V | 1+1 LP | 160 MHz | WiFi 6 | BLE 5.0 | Yes (802.15.4) |
+| ESP32-C5 | RISC-V | 1+1 LP | 240 MHz | **Dual-Band WiFi 6 (2.4/5G)** | BLE 5.0 | Yes (802.15.4) |
+| ESP32-C6 | RISC-V | 1+1 LP | 160 MHz | WiFi 6 (2.4G) | BLE 5.3 | Yes (802.15.4) |
 | ESP32-H2 | RISC-V | 1 | 96 MHz | No | BLE 5.0 | Yes (802.15.4) |
+| ESP32-P4 | RISC-V | 2+1 LP | 360-400 MHz | Via C6/C5 co-proc | Via C6/C5 co-proc | Via C6/C5 co-proc |
 
 ### Common Display Controllers
 
@@ -148,7 +173,7 @@ This directory contains comprehensive reference files for all Waveshare developm
 | GC9A01 | SPI | 240x240 (round) | Low GPIO usage, good for wearables |
 | ST7789 / ST7789V2 | SPI | 172x320, 240x280, 240x320 | Very common, well supported |
 | ST7789T3 | SPI | 240x320 | Variant of ST7789 |
-| ST77916 | QSPI | 360x360, 480x480 | Round displays, higher res |
+| ST77916 | QSPI | 360x360 | Round displays (1.85" / Knob 1.8"), low GPIO count |
 | ST7796 | SPI / QSPI | 320x480 | Medium displays |
 | ST7701S | RGB Parallel | 480x480 | Requires many GPIOs |
 | EK9716 | RGB Parallel (16-bit) | 800x480 | Large panels, needs IO expander |

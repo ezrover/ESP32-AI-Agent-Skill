@@ -76,8 +76,15 @@ def main() -> None:
         result.init_code = platform.generate_code(data, framework=args.framework)
 
         if args.format == "json":
-            print(json.dumps(result.to_dict(), indent=2))
+            payload = result.to_dict()
+            payload["validation_warnings"] = validation.warnings
+            print(json.dumps(payload, indent=2))
         else:
+            if result.config_lines:
+                print("--- Configuration Notes ---")
+                for line in result.config_lines:
+                    print(line)
+                print("")
             print(f"--- Initialization Code ({args.framework}) ---")
             print(result.init_code)
             print("\n--- Wiring Notes ---")

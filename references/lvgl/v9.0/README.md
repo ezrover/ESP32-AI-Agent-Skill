@@ -852,7 +852,7 @@ esp_timer_start_periodic(tick_timer, 1000);  // 1ms
 ```bash
 idf.py add-dependency "espressif/esp_lcd_gc9a01^2.0.0"
 idf.py add-dependency "espressif/esp_lcd_ili9341"
-idf.py add-dependency "espressif/esp_lcd_st7789"
+# Note: ST7789 (esp_lcd_new_panel_st7789) is built into ESP-IDF's esp_lcd component
 ```
 
 ---

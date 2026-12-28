@@ -61,7 +61,7 @@ The most common interface for Waveshare small-to-mid ESP32 display modules.
 | CS | GPIO5 | GPIO10 | Active LOW |
 | DC | GPIO2 or GPIO27 | GPIO9 | HIGH=data, LOW=command |
 | RST | GPIO4 or GPIO33 | GPIO14 | Pull-up recommended |
-| BLK | GPIO32 or GPIO22 | GPIO45 | PWM for dimming |
+| BLK | GPIO32 or GPIO22 | GPIO42 (avoid GPIO45 strapping!) | PWM for dimming (do NOT use GPIO45 on S3 — VDD_SPI voltage strap) |
 
 **Pattern B: Shared SPI (display + touch XPT2046)**
 
@@ -205,8 +205,8 @@ ESP32-S3 has a dedicated LCD_CAM peripheral that supports 8080 parallel mode wit
 | D1 | GPIO40 | Data bit 1 |
 | D2 | GPIO41 | Data bit 2 |
 | D3 | GPIO42 | Data bit 3 |
-| D4 | GPIO45 | Data bit 4 |
-| D5 | GPIO46 | Data bit 5 |
+| D4 | GPIO15 (avoid GPIO45 strapping!) | Data bit 4 — do NOT put D4 on GPIO45 (VDD_SPI 1.8V strap) |
+| D5 | GPIO16 (avoid GPIO46 strapping!) | Data bit 5 — avoid GPIO46 boot strap if external pull conflicts |
 | D6 | GPIO47 | Data bit 6 |
 | D7 | GPIO48 | Data bit 7 |
 | WR | GPIO17 | Write strobe |
@@ -405,7 +405,7 @@ Mobile Industry Processor Interface - Display Serial Interface. High-speed seria
 | Parameter | ESP32-P4 Capability |
 |-----------|-------------------|
 | Max lanes | 2 data lanes |
-| Max resolution | 1024x768 (practical) |
+| Max resolution | Up to 1080p / 800x1280+ (2-lane, 1.5 Gbps/lane) |
 | Color depth | Up to RGB888 |
 | Frame buffer | PSRAM required |
 | DSI PHY | Built-in |
@@ -538,17 +538,19 @@ Used on 7"+ panels where LED current exceeds 100 mA.
 
 ## ESP32 Variant Interface Support Matrix
 
-| Interface | ESP32 | ESP32-S2 | ESP32-S3 | ESP32-C3 | ESP32-C6 | ESP32-P4 |
-|-----------|-------|----------|----------|----------|----------|----------|
-| SPI | 2x (SPI2/3) | 2x | 2x | 1x (SPI2) | 1x (SPI2) | 2x |
-| I2C | 2x | 2x | 2x | 1x | 1x | 2x |
-| 8080 Parallel | Bit-bang only | LCD_CAM | LCD_CAM | No | No | LCD_CAM |
-| RGB LCD | No | No | Yes (LCD_CAM) | No | No | Yes |
-| QSPI Display | Via SPI | Via SPI | Yes (LCD_CAM) | No | No | Yes |
-| MIPI-DSI | No | No | No | No | No | Yes (2-lane) |
-| PSRAM | 4 MB SPI | 2-8 MB | 2-32 MB OPI | No | No | 32 MB OPI |
-| Max SPI Clock | 80 MHz | 80 MHz | 80 MHz | 80 MHz | 80 MHz | 80 MHz |
-| Usable GPIO | ~26 | ~27 | ~36 | ~16 | ~19 | ~40+ |
+| Interface | ESP32 | ESP32-S2 | ESP32-S3 | ESP32-C3 | ESP32-C5 | ESP32-C6 | ESP32-P4 |
+|-----------|-------|----------|----------|----------|----------|----------|----------|
+| SPI | 2x (SPI2/3) | 2x | 2x | 1x (SPI2) | 1x (SPI2) | 1x (SPI2) | 2x |
+| I2C | 2x | 2x | 2x | 1x | 1x (+LP) | 1x (+LP) | 2x (+LP + I3C) |
+| 8080 Parallel | Bit-bang only | LCD_CAM | LCD_CAM | No | No | No | LCD_CAM |
+| RGB LCD | No | No | Yes (LCD_CAM) | No | No | No | Yes |
+| QSPI Display | Via SPI2/3 | Via SPI2/3 | Yes (GP-SPI2/3) | Via SPI2 | Yes (GP-SPI2) | Yes (GP-SPI2) | Yes (GP-SPI2/3) |
+| MIPI-DSI | No | No | No | No | No | No | Yes (2-lane) |
+| PSRAM | 4-8 MB Quad | 2-8 MB Quad | 2 MB Quad / 8-16 MB Octal* | No | 4-8 MB Quad | No | 16-32 MB Hex/Octal |
+| Max SPI Clock | 80 MHz | 80 MHz | 80 MHz | 80 MHz | 80 MHz | 80 MHz | 80 MHz |
+| Usable GPIO | ~26 | ~27 | ~36 (31 w/ Octal PSRAM) | ~16 | ~21 | ~19 | ~45+ |
+
+*\*ESP32-S3 Octal PSRAM (`N8R8`/`N16R8`) reserves `GPIO33`–`37` internally.*
 
 ### Interface Selection Guide
 

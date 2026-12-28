@@ -27,6 +27,11 @@ Comprehensive reference for touch controller ICs found across Waveshare ESP32 di
 | GT911 | Capacitive | I2C | 0x5D or 0x14 | Yes | Yes | 5 |
 | FT5x06 | Capacitive | I2C | 0x38 | Yes | Yes | 5 |
 | CST328 | Capacitive | I2C | 0x1A | Yes | Yes | 5 |
+| CST820 | Capacitive | I2C | 0x15 | No | Yes | 1 |
+| CST9217 | Capacitive | I2C | 0x5A | Yes | Yes | 2 |
+| FT3168 | Capacitive | I2C | 0x38 | Yes | Yes | 2 |
+| GT9271 | Capacitive | I2C | 0x5D or 0x14 | Yes | Yes | 10 |
+| AXS15231B | Capacitive | I2C | 0x3B | Yes | Yes | 2 |
 
 ---
 
@@ -564,10 +569,15 @@ Multi-point capacitive touch controller from Hynitron. Found on some newer Waves
 |------------|---------------------------|--------------|
 | XPT2046 | 2.4" Touch LCD, 2.8" Touch LCD, 3.2" Touch LCD, 3.5" RPi LCD | 2.4"-3.5" |
 | CST816S | ESP32-S3-Touch-LCD-1.28, ESP32-C3-LCD-1.44 | 1.28"-1.69" |
-| FT6336 | ESP32-S3-Touch-LCD-2.1, various 2"-3" capacitive | 2.0"-3.0" |
+| FT6336 | ESP32-S3-Touch-LCD-2.1, ESP32-S3-Touch-LCD-3.5, various 2"-3.5" capacitive | 2.0"-3.5" |
 | GT911 | ESP32-S3-Touch-LCD-4.0, 7.0" modules, ESP32-P4 boards | 4.0"-10.1" |
-| FT5x06 | ESP32-S3-Touch-LCD-3.5, some 4.3" modules | 3.5"-5.0" |
+| FT5x06 | Some 4.3"-5.0" capacitive modules | 4.3"-5.0" |
 | CST328 | Some newer ESP32-S3 4.0" modules | 3.5"-4.0" |
+| CST820 | ESP32-S3/C6-Touch-AMOLED-1.32, 1.43 | 1.32"-1.43" |
+| CST9217 | ESP32-S3-Touch-AMOLED-1.75 / 1.75C | 1.75" |
+| FT3168 | ESP32-S3/C6/C5-Touch-AMOLED-1.8 | 1.8" |
+| GT9271 | ESP32-P4-WIFI6-Touch-LCD-10.1 (10-point) | 10.1" |
+| AXS15231B | ESP32-S3-Touch-LCD-3.49 (integrated display+touch) | 3.49" |
 
 ---
 
@@ -615,11 +625,13 @@ When display rotation changes, touch coordinates must be transformed to match:
 
 | Address | Controllers | Collision Risk |
 |---------|-------------|----------------|
-| 0x15 | CST816S | Low (unique address) |
+| 0x15 | CST816S, CST820 | Low (Hynitron family; one touch IC per board) |
 | 0x1A | CST328 | Low (unique address) |
-| 0x14 | GT911 (alternate) | Low |
-| 0x38 | FT6336, FT5x06 | HIGH (same address, same family) |
-| 0x5D | GT911 (default) | Low |
+| 0x14 | GT911, GT9271 (alternate) | Low |
+| 0x38 | FT6336, FT5x06, FT3168 | HIGH (FocalTech family, same address) |
+| 0x3B | AXS15231B | Low (unique address) |
+| 0x5A | CST9217 | Low (check MLX90614 if present) |
+| 0x5D | GT911, GT9271 (default) | Low |
 
 **Note:** FT6336 and FT5x06 cannot coexist on the same I2C bus (both use 0x38, non-configurable). This is not normally an issue since only one touch controller is used per display module.
 

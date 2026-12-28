@@ -60,9 +60,9 @@ Reference for ESP32-WROOM-32 module, GPIOs 0-39:
 | GPIO | Strapping | Reserved | I/O | ADC | Touch | RTC | Notes |
 |------|-----------|----------|-----|-----|-------|-----|-------|
 | 0 | YES (boot mode) | No | I/O | ADC2_CH1 | TOUCH1 | RTC_GPIO11 | LOW=download mode; safe after boot |
-| 1 | No | No* | I/O | — | — | — | UART0 TX — avoid (USB serial) |
+| 1 | No | No | I/O | — | — | — | UART0 TX — avoid (USB serial) |
 | 2 | YES (boot mode) | No | I/O | ADC2_CH2 | TOUCH2 | RTC_GPIO12 | Often onboard LED; safe after boot |
-| 3 | No | No* | I/O | — | — | — | UART0 RX — avoid (USB serial) |
+| 3 | No | No | I/O | — | — | — | UART0 RX — avoid (USB serial) |
 | 4 | No | No | I/O | ADC2_CH0 | TOUCH0 | RTC_GPIO10 | Clean — commonly used for 1-Wire |
 | 5 | YES (SDIO timing) | No | I/O | — | — | — | Internal pull-up; VSPI CS default |
 | 6 | No | FLASH | I/O | — | — | — | **NEVER USE** — SPI flash CLK |
@@ -145,15 +145,21 @@ Unlike Raspberry Pi, ESP32 I2C can use any GPIO via the GPIO matrix:
 
 **Usage:**
 ```cpp
-// Arduino
+// Arduino (v3.x)
 Wire.begin(21, 22);  // SDA, SCL
 
-// ESP-IDF
-i2c_config_t conf = {
-    .sda_io_num = 21,
-    .scl_io_num = 22,
-    // ...
+// ESP-IDF v5.2+ / v6.0 (modern driver/i2c_master.h — legacy driver/i2c.h is EOL in v6.0, removal in v7.0)
+#include "driver/i2c_master.h"
+i2c_master_bus_config_t bus_cfg = {
+    .i2c_port = I2C_NUM_0,
+    .sda_io_num = GPIO_NUM_21,
+    .scl_io_num = GPIO_NUM_22,
+    .clk_source = I2C_CLK_SRC_DEFAULT,
+    .glitch_ignore_cnt = 7,
+    .flags.enable_internal_pullup = true,
 };
+i2c_master_bus_handle_t bus_handle;
+ESP_ERROR_CHECK(i2c_new_master_bus(&bus_cfg, &bus_handle));
 ```
 
 **Note:** Do not use input-only pins (34-39) for I2C — they cannot drive the bus.
@@ -317,28 +323,33 @@ RTC GPIOs can wake the ESP32 from deep sleep and be controlled by the ULP coproc
 
 ## Variant Comparison Table
 
-| Feature | ESP32 | ESP32-S2 | ESP32-S3 | ESP32-C3 | ESP32-C6 |
-|---------|-------|----------|----------|----------|----------|
-| **CPU Architecture** | Xtensa LX6 | Xtensa LX7 | Xtensa LX7 | RISC-V | RISC-V |
-| **CPU Cores** | 2 | 1 | 2 | 1 | 1 |
-| **GPIO Count** | 34 (0-39) | 43 | 45 | 22 (0-21) | 30 |
-| **ADC Channels** | 18 | 20 | 20 | 6 | 7 |
-| **ADC2/WiFi Conflict** | Yes | Yes | Yes | **No** | **No** |
-| **Touch Channels** | 10 | 14 | 14 | **None** | **None** |
-| **DAC Channels** | 2 | 2 | **None** | **None** | **None** |
-| **USB OTG** | No | Yes (GPIO19/20) | Yes (GPIO19/20) | No | No |
-| **Bluetooth** | Classic + BLE | **None** | BLE 5.0 | BLE 5.0 | BLE 5.0 |
-| **WiFi** | 802.11 b/g/n | 802.11 b/g/n | 802.11 b/g/n | 802.11 b/g/n | **802.11ax (WiFi 6)** |
-| **Thread/Zigbee** | No | No | No | No | **Yes** |
-| **Flash Pins** | GPIO6-11 | GPIO26-32 | GPIO26-32 | GPIO12-17 | GPIO24-29 |
-| **Strapping Pins** | 0, 2, 5, 12, 15 | 0, 45, 46 | 0, 3, 45, 46 | 2, 8, 9 | 8, 9, 15 |
+| Feature | ESP32 | ESP32-S2 | ESP32-S3 | ESP32-C2 | ESP32-C3 | ESP32-C5 | ESP32-C6 | ESP32-C61 | ESP32-H2 | ESP32-H4 | ESP32-P4 |
+|---------|-------|----------|----------|----------|----------|----------|----------|-----------|----------|----------|----------|
+| **Architecture** | Xtensa LX6 | Xtensa LX7 | Xtensa LX7 | RISC-V | RISC-V | RISC-V | RISC-V | RISC-V | RISC-V | RISC-V | RISC-V |
+| **HP Cores / MHz** | 2 / 240 | 1 / 240 | 2 / 240 | 1 / 120 | 1 / 160 | 1 / 240 (+LP) | 1 / 160 (+LP) | 1 / 160 | 1 / 96 | 2 / ULP | 2 / 360–400 (+LP) |
+| **GPIOs (Range)** | 34 (0–39) | 43 (0–46) | 45 (0–48) | 14–21 (0–20) | 22 (0–21) | 29 (0–28) | 31 (0–30) | 30 (0–29) | 28 (0–27) | 40 (0–39) | 55 (0–54) |
+| **ADC Channels** | 18 | 20 | 20 | 5 | 6 | 6 | 7 | 4 | 5 | SAR ADC | 14 (ADC1+2) |
+| **ADC2/WiFi Conflict** | Yes | Yes | Yes | **No** | **GPIO5 only** | **No** | **No** | **No** | **No** | **No** | **No** |
+| **Touch / DAC** | 10 / 2 | 14 / 2 | 14 / None | None | None | None | None | None | None | None | Yes / None |
+| **PSRAM** | WROVER | Yes | Quad / Octal | None | None | Yes (Quad) | None | Yes (SiP) | None | Check SKU | 16–32 MB SiP |
+| **Native USB** | No | OTG (19/20) | OTG+JTAG (19/20) | No | JTAG (18/19) | JTAG (13/14) | JTAG (12/13) | JTAG | JTAG (26/27) | JTAG | USB 2.0 HS OTG + JTAG (24/25) |
+| **Wi-Fi** | Wi-Fi 4 | Wi-Fi 4 | Wi-Fi 4 | Wi-Fi 4 | Wi-Fi 4 | **Dual-Band Wi-Fi 6** | **Wi-Fi 6 (2.4G)** | **Wi-Fi 6 (2.4G)** | **None** | **None** | **None** |
+| **Bluetooth** | Classic + BLE 4.2 | None | BLE 5.0 | BLE 5.0 | BLE 5.0 | BLE 5.0 | BLE 5.3 | BLE 5.0 | BLE 5.0 | **BLE 5.4 / 6.0** | **None** |
+| **802.15.4 (Thread/Zigbee)** | No | No | No | No | No | **Yes** | **Yes** | No | **Yes** | **Yes** | No |
+| **Flash Pins** | 6–11 | 26–32 | 26–32 | 12–17 | 12–17 | 16–22 | 24–30 | 15–21 | 15–21 | SiP-dep. | Dedicated pads |
+| **Strapping Pins** | 0, 2, 5, 12, 15 | 0, 45, 46 | 0, 3, 45, 46 | 8, 9 | 2, 8, 9 | 2, 3, 7, 25–28 | 4, 5, 8, 9, 15 | 3, 4, 7, 8, 9 | 2, 3, 8, 9, 25 | 13, 14 | 34–38 |
+| **UART0 (TX/RX)** | 1 / 3 | 43 / 44 | 43 / 44 | 20 / 19 | 21 / 20 | 11 / 12 | 16 / 17 | 11 / 10 | 24 / 23 | Configurable | 37 / 38 |
+
+*See also `references/esp32-s31/specs.md` for the upcoming dual-core 320 MHz RISC-V ESP32-S31 (Wi-Fi 6 + BLE 5.4 + BT Classic + 802.15.4 + 8-bit DDR PSRAM + GbE).*
 
 ### Key Variant Notes
 
-- **ESP32-C3/C6:** No ADC2/WiFi conflict — all ADC channels work with WiFi
-- **ESP32-S2/S3:** USB OTG requires GPIO19/20 — reserve if using native USB
-- **ESP32-C6:** Only variant with WiFi 6 and Thread/Zigbee support
-- **Touch sensing:** Only original ESP32, S2, and S3 have capacitive touch
-- **DAC:** Only original ESP32 and S2 have analog output capability
+- **ESP32-S3 Octal PSRAM (N8R8 / N16R8):** Reserves `GPIO33`–`GPIO37` for internal Octal SPI PSRAM data/DQS lines (`R2` Quad PSRAM modules leave GPIO33–37 free).
+- **ESP32-C3 ADC2 (`GPIO5`) Errata `[ADC-183]`:** `ADC1` (`GPIO0`–`4`) is always Wi-Fi safe, but `GPIO5` (`ADC2_CH0`) conflicts with Wi-Fi and has silicon errata disabling ADC2 DMA/continuous mode in ESP-IDF. Prefer `GPIO0`–`4` for analog inputs.
+- **ESP32-C2/C5/C6/C61/H2/H4/P4:** No ADC2/Wi-Fi conflict — all ADC channels work cleanly at all times.
+- **ESP32-S2/S3:** Native USB OTG/JTAG uses `GPIO19`/`20` — reserve if using USB.
+- **ESP32-C5/C6/H2/H4:** Native IEEE 802.15.4 (Zigbee 3.0 / Thread 1.4 / Matter); ESP32-C5 adds 5 GHz dual-band Wi-Fi 6 & CAN FD; ESP32-H4 adds BLE 5.4/6.0 LE Audio & PAwR.
+- **ESP32-P4:** 55 GPIOs, MIPI-DSI/CSI, H.264, PPA, USB 2.0 HS OTG, Ethernet MAC, and 16–32 MB in-package PSRAM; pair with ESP32-C6 or ESP32-C5 via `esp-hosted-mcu` for wireless.
+- **DAC:** Only original ESP32 and ESP32-S2 have built-in 8-bit DAC outputs.
 
 ---

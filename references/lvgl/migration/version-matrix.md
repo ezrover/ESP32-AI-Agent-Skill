@@ -31,8 +31,8 @@
 | v9.2.0 | Aug 26, 2024 | Superseded | No |
 | v9.3.0 | Jun 3, 2025 | Superseded | No |
 | v9.4.0 | Oct 16, 2025 | Superseded | No |
-| v9.5.0 | Feb 18, 2025 | Current stable | Active |
-| v9.6.x | In development | Master/dev | Active |
+| v9.5.0 | Feb 18, 2026 | Superseded | Security/critical |
+| v9.6.0 / v9.6.1 | Sep 16 / Dec 2026 | **Current stable (Final v9)** | Active |
 
 ---
 
@@ -132,7 +132,7 @@
 | `lv_tabview` | Yes | Yes | Yes | v9: updated API, property interface |
 | `lv_tileview` | Yes | Yes | Yes | v9: renamed tile functions |
 | `lv_calendar` | No | Yes | Yes | |
-| `lv_colorwheel` | No | Yes | Yes | |
+| `lv_colorwheel` | No | Yes | **Removed** | Removed in v9 |
 | `lv_led` | Yes | Yes | Yes | v9: property interface |
 | `lv_line` | Yes | Yes | Yes | v9: property interface |
 | `lv_spinbox` | Yes | Yes | Yes | v9: property interface |
@@ -189,35 +189,39 @@
 
 | Scenario | Recommended | Rationale |
 |----------|-------------|-----------|
-| General new project | **v9.5** (latest stable) | Best features, active support |
+| General new project | **v9.6** (latest stable) | 18–25% faster SW renderer, Kconfig SoT, final v9 minor |
 | Minimum RAM (no PSRAM) | **v8.3** or **v8.4** | Lower memory footprint |
-| GPU-accelerated rendering | **v9.5** | Draw unit architecture |
-| Vector graphics needed | **v9.5** | ThorVG support |
+| GPU / PPA acceleration | **v9.6** | Draw unit architecture + ESP32-P4 PPA |
+| Vector graphics needed | **v9.6** | ThorVG support |
 | Maximum community examples | **v8.3** | Most tutorials written for v8 |
-| ESP-IDF component registry | **v9.5** | Listed on ESP Component Registry |
-| Arduino ecosystem | **v8.3** or **v9.5** | Both have Arduino support |
-| Production stability | **v8.4** or **v9.5** | v8.4 is battle-tested; v9.5 is mature |
+| ESP-IDF component registry | **v9.6** | Streamlined component package + Kconfig parity |
+| Arduino ecosystem | **v8.3** or **v9.6** | Both supported (use Arduino-ESP32 v3.3.x + `pioarduino`) |
+| Production stability | **v8.4** or **v9.6** | v8.4 is battle-tested; v9.6 is the v9 Stability Release |
 
 ### Existing Projects
 
 | Scenario | Recommended | Rationale |
 |----------|-------------|-----------|
 | Working v8 project, no issues | **Stay on v8.4** | No migration cost |
-| Need v9 features (observer, parallel) | **Migrate to v9.5** | Worth the effort |
-| v7 project needing updates | **Migrate to v9.5** | Skip v8 entirely |
+| Need v9 features (observer, parallel) | **Migrate to v9.6** | Worth the effort |
+| v7 project needing updates | **Migrate to v9.6** | Skip v8 entirely |
+| Working v9.0–v9.5 project | **Upgrade to v9.6** | Free 18–25% SW render speedup; clean public headers |
 | Memory-constrained, working v8 | **Stay on v8.3/v8.4** | v9 uses more RAM |
 
 ### ESP32 Variant Recommendations
 
 | ESP32 Variant | RAM | PSRAM | Best LVGL Version |
 |---------------|-----|-------|--------------------|
-| ESP32 (original) | 520KB | Optional 4MB | v8.4 (no PSRAM) / v9.5 (with PSRAM) |
-| ESP32-S2 | 320KB | Optional 2MB | v8.4 preferred; v9.5 with PSRAM |
-| ESP32-S3 | 512KB | Optional 2-8MB | v9.5 (excellent fit) |
-| ESP32-C3 | 400KB | None | v8.4 (safer); v9.5 (tight but possible) |
-| ESP32-C6 | 512KB | None | v8.4 or v9.5 (monitor RAM) |
-| ESP32-H2 | 320KB | None | v8.4 (v9 too heavy without PSRAM) |
-| ESP32-P4 | 768KB | Up to 32MB | v9.5 (ideal target) |
+| ESP32 (original) | 520KB | Optional 4MB | v8.4 (no PSRAM) / v9.6 (with PSRAM) |
+| ESP32-S2 | 320KB | Optional 2MB | v8.4 preferred; v9.6 with PSRAM |
+| ESP32-S3 | 512KB | Optional 2-8MB | **v9.6** (excellent fit) |
+| ESP32-C3 | 400KB | None | v8.4 (safer); v9.6 (tight but possible) |
+| ESP32-C5 | 384KB | Optional 4-8MB | **v9.6** (with PSRAM) / v8.4 (no PSRAM) |
+| ESP32-C6 | 512KB | None | v8.4 or v9.6 (monitor RAM) |
+| ESP32-C61 | 320KB | In-package PSRAM | **v9.6** (with SiP PSRAM) |
+| ESP32-H2 / H4 | 320KB+ | None | v8.4 (v9 heavy without PSRAM) |
+| ESP32-P4 | 768KB | 16-32MB | **v9.6** (ideal target with PPA + MIPI-DSI) |
+| ESP32-S31 | 512KB | DDR PSRAM | **v9.6** (ideal target with PPA + RGB LCD) |
 
 ---
 
@@ -237,14 +241,13 @@
 
 ## ESP-IDF Compatibility
 
-| LVGL Version | ESP-IDF 4.4 | ESP-IDF 5.0 | ESP-IDF 5.1 | ESP-IDF 5.2+ |
-|-------------|:-----------:|:-----------:|:-----------:|:------------:|
-| v7.x | Yes | Untested | Untested | No |
-| v8.3 | Yes | Yes | Yes | Yes |
-| v8.4 | Yes | Yes | Yes | Yes |
-| v9.0-v9.2 | Yes | Yes | Yes | Yes |
-| v9.3+ | Partial | Yes | Yes | Yes |
-| v9.5 | No | Yes | Yes | Yes |
+| LVGL Version | ESP-IDF 4.4 | ESP-IDF 5.1–5.4 | ESP-IDF 5.5 LTS | ESP-IDF 6.0 |
+|-------------|:-----------:|:---------------:|:---------------:|:-----------:|
+| v7.x | Yes | Untested | No | No |
+| v8.3 / v8.4 | Yes | Yes | Yes | Partial |
+| v9.0-v9.2 | Yes | Yes | Yes | Upgrade to v9.6 |
+| v9.3-v9.5 | No | Yes | Yes | Yes |
+| v9.6 | No | Yes | **Recommended** | **Recommended** |
 
 ### Integration Methods
 
@@ -268,3 +271,4 @@
 - [LVGL Memory Usage Forum Thread](https://forum.lvgl.io/t/minimum-ram-memory-usage-v6-v7-v8-v9/17458)
 - [LVGL ESP Component Registry](https://components.espressif.com/components/lvgl/lvgl)
 - [LVGL v9.5 Release Blog](https://lvgl.io/blog/release-v9-5)
+- [LVGL v9.6 Release Blog](https://lvgl.io/blog/release-v9-6)
