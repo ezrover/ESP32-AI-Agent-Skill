@@ -59,8 +59,9 @@ Understand the complex memory hierarchy managed by the MMU:
 * **Interrupt Matrix:** Maps physical hardware interrupts to specific CPU lines (Core 0 vs Core 1).
 
 ### Specialized Peripherals & Accelerators
-* **Comm Interfaces:** I2S (digital audio/PDM), TWAI (CAN 2.0B bus), USB-OTG (S2/S3 Host/Device), USB-Serial/JTAG (C3, C6, S3, H2 direct OpenOCD debug).
-* **Motor/Lighting:** LEDC (Hardware PWM), MCPWM (Advanced BLDC driving, dead-time), PCNT (Quadrature encoders).
+* **Comm Interfaces:** I2S (digital audio/PDM), TWAI (CAN 2.0B bus; **CAN FD** on C5, H4, S31), USB-OTG (S2/S3/H4 FS, P4/S31 HS Host/Device), USB-Serial/JTAG (S3, C3, C5, C6, C61, H2, H4, P4, S31 direct OpenOCD debug).
+* **Motor/Lighting:** LEDC (Hardware PWM), MCPWM (Advanced BLDC driving, dead-time), PCNT (Quadrature encoders; absent on C2/C3/C61), RMT (WS2812/IR/1-Wire; absent on C2/C61).
+* **Zero-BOM Built-In Tools:** SoftAP/Captive Portal, USB Host/Device, Bluetooth HID, ESP-NOW v2.0, Promiscuous/CSI/FTM, Capacitive Touch (v1/v2/v3), GPIO Matrix/ETM/Dedicated GPIO, ULP/LP Core, SDM, Analog Comparator, and Internal Temp Sensor — see `references/builtin-tools-and-bom-savings.md` and `scripts/check_features.py`.
 * **P4 / S31 / S3 Accelerators:** Hardware JPEG (P4, S31), H.264 encode (P4), ISP for MIPI cameras (P4), PPA pixel blending (P4, S31); GDMA and crypto/TRNG on all three. S3 has no hardware JPEG, H.264, ISP or PPA.
 
 ---
@@ -159,5 +160,5 @@ Only specific GPIOs can function during deep sleep or wake the ESP32 from deep s
 **Deep Sleep Wake Sources:**
 - EXT0: Single RTC GPIO, level-triggered
 - EXT1: Multiple RTC GPIOs
-- Touch pad wake
-- ULP coprocessor
+- Touch pad wake (ESP32, S2, S3, H4, P4, S31)
+- ULP coprocessor (FSM on ESP32/S2/S3; ULP-RISC-V on S2/S3) or LP Core (C5/C6/P4/S31 with LP-I2C/LP-UART — see `references/builtin-tools-and-bom-savings.md`)

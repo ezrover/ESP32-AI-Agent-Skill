@@ -1,6 +1,6 @@
 # ESP32 Frameworks, SDKs, Tooling & Ecosystem Reference (2026)
 
-> Last verified: 2026-12-27 | Primary sources: Espressif Docs, GitHub (`espressif/esp-idf`, `espressif/arduino-esp32`, `pioarduino/platform-espressif32`, `esp-rs/esp-hal`, `espressif/esp-bsp`)
+> Last verified: 2027-01-01 | Primary sources: Espressif Docs, GitHub (`espressif/esp-idf`, `espressif/arduino-esp32`, `pioarduino/platform-espressif32`, `esp-rs/esp-hal`, `espressif/esp-bsp`)
 
 ## Table of Contents
 
@@ -45,6 +45,10 @@ When generating or reviewing ESP-IDF firmware, **always target the modern v5.2+/
 | **PCNT** | `driver/pcnt.h` | `driver/pulse_cnt.h` | `esp_driver_pcnt` |
 | **MCPWM** | `driver/mcpwm.h` | `driver/mcpwm_prelude.h` | `esp_driver_mcpwm` |
 | **DAC** | `driver/dac.h` | `driver/dac_oneshot.h` / `driver/dac_cosine.h` / `driver/dac_continuous.h` | `esp_driver_dac` |
+| **Touch Sensor** | `driver/touch_pad.h` / `driver/touch_sensor.h` | `driver/touch_sens.h` (unified v1/v2/v3: ESP32, S2, S3, H4, P4, S31) | `esp_driver_touch_sens` |
+| **TWAI (CAN / CAN FD)** | `driver/twai.h` *(legacy deprecated, no CAN FD)* | `esp_twai.h` / `esp_twai_onchip.h` | `esp_driver_twai` |
+| **Built-In Aux Peripherals** | (split from omnibus `driver`) | `driver/sdm.h`, `driver/ana_cmpr.h`, `driver/temperature_sensor.h`, `driver/parlio_tx.h`, `esp_etm.h` (+ `driver/gpio_etm.h`) | `esp_driver_sdm`, `esp_driver_ana_cmpr`, `esp_driver_tsens`, `esp_driver_parlio`, `esp_hw_support` (ETM) |
+| **ESP-NOW Rate** | `esp_wifi_config_espnow_rate()` *(removed in v6.0)* | `esp_now_set_peer_rate_config()` (after `esp_now_add_peer()`) | `esp_wifi` |
 | **GPIO / SPI / UART / LEDC** | (kept, decoupled from omnibus `driver`) | `driver/gpio.h`, `driver/spi_master.h`, `driver/uart.h`, `driver/ledc.h` | `esp_driver_gpio`, `esp_driver_spi`, `esp_driver_uart`, `esp_driver_ledc` |
 
 ### Other ESP-IDF v6.0 Changes
@@ -52,7 +56,7 @@ When generating or reviewing ESP-IDF firmware, **always target the modern v5.2+/
 2. **Explicit FreeRTOS Includes:** Public driver headers no longer transitively include FreeRTOS headers. Always explicitly include `#include "freertos/FreeRTOS.h"` and `#include "freertos/task.h"` when using FreeRTOS primitives.
 3. **Default C Library → Picolibc:** Replaces Newlib as the default C library for smaller flash/RAM footprint.
 4. **MbedTLS v4.x + PSA Crypto API:** Cryptography transitions to PSA Crypto (`psa/crypto.h`) under MbedTLS v4.x.
-5. **Externalized Components:** `cJSON` and `wifi_provisioning` (renamed to `network_provisioning`) moved out of core ESP-IDF into managed components via `idf_component.yml`.
+5. **Externalized Components:** `cJSON`, `wifi_provisioning` (renamed to `espressif/network_provisioning`), `usb` (`espressif/usb`), and `touch_element` (`espressif/touch_element`) moved out of core ESP-IDF into managed components via `idf_component.yml` (`idf.py add-dependency "espressif/usb"`).
 6. **I2C NACK Error Code:** `driver/i2c_master.h` returns `ESP_ERR_INVALID_RESPONSE` on NACK.
 
 ### Modern ESP-IDF v5.5 / v6.0 Snippets
@@ -113,6 +117,8 @@ ESP_ERROR_CHECK(adc_oneshot_read(adc1_handle, ADC_CHANNEL_6, &raw));
   - **LEDC PWM:** `ledcSetup()` + `ledcAttachPin()` removed → use `ledcAttach(pin, freq, resolution)` or `ledcAttachChannel(pin, freq, resolution, channel)` and `ledcWrite(pin, duty)`.
   - **Timers:** `timerBegin(freq_hz)` takes frequency in Hz directly (no timer index/divider); `timerAttachInterrupt(timer, &isr)` takes 2 args.
   - **ADC:** `analogReadMilliVolts(pin)` provides factory-calibrated mV readings.
+  - **ESP-NOW (OO API):** `#include "ESP32_NOW.h"` with `ESP_NOW` singleton and subclassed `ESP_NOW_Peer` (`onReceive()`, `onSent()`, `ESP_NOW.onNewPeer()`) replaces legacy raw C wrappers.
+  - **Native USB Device:** `#include "USB.h"` plus `USBHIDKeyboard`, `USBHIDMouse`, `USBHIDGamepad`, `USBMSC`, `USBMIDI` (on USB-OTG chips S2/S3/P4 with USB Mode = `USB-OTG (TinyUSB)`).
   - **Smart Home:** Built-in `Zigbee` and `OpenThread` Arduino libraries for native 802.15.4 chips (`ESP32-C5`, `ESP32-C6`, `ESP32-H2`; `ESP32-H4` also includes native 802.15.4 — verify Arduino core support before selecting; non-802.15.4 chips require an external RCP), and `Matter` over Wi-Fi for `ESP32`, `ESP32-S3`, and other Wi-Fi chips.
 
 ---
@@ -183,6 +189,9 @@ dependencies:
 | **`espressif/esp-dl`** | Edge deep learning inference library | Quantized CNN/vision/audio inference accelerated with ESP32-S3 PIE and ESP32-P4 AI extensions |
 | **`espressif/esp-sr`** | On-device Speech Recognition | WakeNet wake-word detection, MultiNet voice commands, AFE echo cancellation (dual-mic boards) |
 | **`espressif/esp-brookesia`** | Phone/HMI UI framework over LVGL | Multi-app desktop/launcher UI framework for ESP32-S3 and ESP32-P4 touchscreen devices |
+| **`espressif/esp_tinyusb` & `usb_host_*`** | Native USB-OTG Device & Host stacks | `esp_tinyusb` (Device HID/MSC/CDC/MIDI), `usb_host_hid`, `usb_host_msc`, `usb_host_cdc_acm`, `usb_host_uvc`, `esp_msc_ota` (OTG chips: S2, S3, H4, P4, S31) |
+| **`espressif/esp-now` & `espressif/esp-csi`** | Connectionless P2P & Wi-Fi sensing | `esp-now` adds fragmentation, groups, OTA, RSSI-gated forwarding; `esp-csi` enables subcarrier motion/presence sensing (all Wi-Fi chips except C2) |
+| **`espressif/network_provisioning`** | SoftAP / BLE Wi-Fi provisioning | Externalized successor to `wifi_provisioning` in ESP-IDF v6.0 |
 
 ---
 

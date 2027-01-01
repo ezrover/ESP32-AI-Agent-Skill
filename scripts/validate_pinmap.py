@@ -17,6 +17,23 @@ from typing import Any, Dict, List, Optional
 
 from platforms import SUPPORTED_VARIANTS, get_platform
 
+# Ensure UTF-8 output on Windows Git Bash / narrow consoles
+if hasattr(sys.stdin, "reconfigure"):
+    try:
+        sys.stdin.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+if hasattr(sys.stderr, "reconfigure"):
+    try:
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
 
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments."""
@@ -42,7 +59,7 @@ def read_input(input_file: Optional[str]) -> Dict[str, Any]:
     """Read JSON input from file or stdin."""
     try:
         if input_file is not None:
-            with open(input_file, "r") as f:
+            with open(input_file, "r", encoding="utf-8") as f:
                 content = f.read()
         else:
             if sys.stdin.isatty():

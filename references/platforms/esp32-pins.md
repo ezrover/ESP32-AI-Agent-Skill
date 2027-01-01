@@ -224,7 +224,7 @@ ESP32 PWM uses the LEDC peripheral, which can output to any GPIO:
 | DAC1 | GPIO25 | 8-bit resolution |
 | DAC2 | GPIO26 | 8-bit resolution |
 
-**Note:** DAC is only available on original ESP32 and ESP32-S2. Not available on S3, C3, or C6.
+**Note:** Built-in 8-bit DAC is only available on original ESP32, ESP32-S2, and upcoming ESP32-S31. Not available on S3, C2, C3, C5, C6, C61, H2, H4, or P4 (use SDM + RC filter on SDM-capable chips).
 
 ---
 
@@ -330,9 +330,9 @@ RTC GPIOs can wake the ESP32 from deep sleep and be controlled by the ULP coproc
 | **GPIOs (Range)** | 34 (0–39) | 43 (0–46) | 45 (0–48) | 14–21 (0–20) | 22 (0–21) | 29 (0–28) | 31 (0–30) | 30 (0–29) | 28 (0–27) | 40 (0–39) | 55 (0–54) |
 | **ADC Channels** | 18 | 20 | 20 | 5 | 6 | 6 | 7 | 4 | 5 | SAR ADC | 14 (ADC1+2) |
 | **ADC2/WiFi Conflict** | Yes | Yes | Yes | **No** | **GPIO5 only** | **No** | **No** | **No** | **No** | **No** | **No** |
-| **Touch / DAC** | 10 / 2 | 14 / 2 | 14 / None | None | None | None | None | None | None | None | Yes / None |
+| **Touch / DAC** | 10 / 2 | 14 / 2 | 14 / None | None | None | None | None | None | None | 15 (v3) / None | 14 (v3) / None |
 | **PSRAM** | WROVER | Yes | Quad / Octal | None | None | Yes (Quad) | None | Yes (SiP) | None | Check SKU | 16–32 MB SiP |
-| **Native USB** | No | OTG (19/20) | OTG+JTAG (19/20) | No | JTAG (18/19) | JTAG (13/14) | JTAG (12/13) | JTAG | JTAG (26/27) | JTAG | USB 2.0 HS OTG + JTAG (24/25) |
+| **Native USB** | No | OTG (19/20) | OTG+JTAG (19/20) | No | JTAG (18/19) | JTAG (13/14) | JTAG (12/13) | JTAG (12/13) | JTAG (26/27) | OTG (21/22) + JTAG (13/14) | USB 2.0 HS OTG + FS OTG (26/27) + JTAG (24/25) |
 | **Wi-Fi** | Wi-Fi 4 | Wi-Fi 4 | Wi-Fi 4 | Wi-Fi 4 | Wi-Fi 4 | **Dual-Band Wi-Fi 6** | **Wi-Fi 6 (2.4G)** | **Wi-Fi 6 (2.4G)** | **None** | **None** | **None** |
 | **Bluetooth** | Classic + BLE 4.2 | None | BLE 5.0 | BLE 5.0 | BLE 5.0 | BLE 5.0 | BLE 5.3 | BLE 5.0 | BLE 5.0 | **BLE 5.4 / 6.0** | **None** |
 | **802.15.4 (Thread/Zigbee)** | No | No | No | No | No | **Yes** | **Yes** | No | **Yes** | **Yes** | No |
@@ -350,6 +350,6 @@ RTC GPIOs can wake the ESP32 from deep sleep and be controlled by the ULP coproc
 - **ESP32-S2/S3:** Native USB OTG/JTAG uses `GPIO19`/`20` — reserve if using USB.
 - **ESP32-C5/C6/H2/H4:** Native IEEE 802.15.4 (Zigbee 3.0 / Thread 1.4 / Matter); ESP32-C5 adds 5 GHz dual-band Wi-Fi 6 & CAN FD; ESP32-H4 adds BLE 5.4/6.0 LE Audio & PAwR.
 - **ESP32-P4:** 55 GPIOs, MIPI-DSI/CSI, H.264, PPA, USB 2.0 HS OTG, Ethernet MAC, and 16–32 MB in-package PSRAM; pair with ESP32-C6 or ESP32-C5 via `esp-hosted-mcu` for wireless.
-- **DAC:** Only original ESP32 and ESP32-S2 have built-in 8-bit DAC outputs.
+- **DAC:** Only original ESP32, ESP32-S2, and upcoming ESP32-S31 have built-in 8-bit DAC outputs. Other chips (except C2/C61) provide Sigma-Delta Modulation (`esp_driver_sdm`) usable as a DAC with a passive RC filter — see `references/builtin-tools-and-bom-savings.md`.
 
 ---

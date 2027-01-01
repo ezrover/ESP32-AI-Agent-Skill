@@ -1,6 +1,6 @@
 # ESP32-P4 Specifications
 
-> Last verified: 2026-12-27 | Primary source: Espressif ESP32-P4 Series Datasheet & ESP-IDF v5.5/v6.0 docs
+> Last verified: 2027-01-01 | Primary source: Espressif ESP32-P4 Series Datasheet & `espressif/esp-idf` `soc_caps.h` / `touch_sensor_channel.h`
 
 ## 1. Core Architecture
 - **CPU:** Dual-core 32-bit High-Performance (HP) RISC-V up to **360–400 MHz** (with single-precision FPU and PIE AI/DSP instruction extensions) + single-core Low-Power (LP) RISC-V up to 40 MHz.
@@ -23,9 +23,9 @@
   - **PPA** (Pixel Processing Accelerator: 2D hardware scaling, rotation, blending — accelerated natively in LVGL v9.5/v9.6 & `esp_lvgl_port` v2.9.x).
 - **High-Speed Interfaces:** **USB 2.0 High-Speed OTG** (480 Mbps), **10/100 Ethernet MAC** (RMII), **SDIO 3.0 Host** / SDMMC.
 - **ADC:** 2× 12-bit SAR ADCs (`ADC1` on `GPIO16`–`GPIO23`, `ADC2` on `GPIO49`–`GPIO54`). **No Wi-Fi conflict** (no onboard wireless).
-- **Touch:** Capacitive touch sensor channels available.
+- **Touch:** Capacitive touch sensor **v3** (14 external channels `TOUCH1`–`TOUCH14` on `GPIO2`–`GPIO15`, `T0` internal; 3-frequency hopping, waterproof, proximity, 3 V EMS immunity).
 - **Hardware PWM:** LEDC (**8 low-speed channels only** — no high-speed mode), MCPWM.
-- **Connectivity:** 5× HP UART + 1× LP UART (`UART0` default TX=`GPIO37`, RX=`GPIO38`), **I3C** + 2× I2C + LP I2C, 3× I2S, SPI2/SPI3, 3× TWAI (CAN 2.0B), RMT, PCNT, PARLIO, GDMA (AHB + AXI).
+- **Connectivity:** 5× HP UART + 1× LP UART (`UART0` default TX=`GPIO37`, RX=`GPIO38`), **I3C** + 2× I2C + LP I2C, LP SPI, LP ADC, 3× I2S, SPI2/SPI3, 3× TWAI (CAN 2.0B), RMT (DMA), PCNT, SDM, Analog Comparator, Temperature Sensor, PARLIO (16-bit), BitScrambler, ETM, GDMA (AHB + AXI).
 - **Security:** Secure Boot, Flash Encryption, Digital Signature, Key Management Unit (KMU), TRNG, ECDSA/RSA/AES/SHA accelerators.
 
 ## 4. Hardware Safety & Constraints

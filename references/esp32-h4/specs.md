@@ -1,6 +1,6 @@
 # ESP32-H4 Specifications
 
-> Last verified: 2026-12-27 | Primary source: Espressif ESP32-H4 Product Announcements & ESP-IDF v5.5/v6.0 docs
+> Last verified: 2027-01-01 | Primary source: `espressif/esp-idf` `soc_caps.h` / `io_mux_reg.h` / `touch_sensor_channel.h` & ESP-IDF v5.5/v6.0 docs
 
 ## 1. Core Architecture
 - **CPU:** **Dual-core** 32-bit ultra-low-power RISC-V architecture (designed for high efficiency at low power).
@@ -20,8 +20,10 @@
 ## 3. Peripheral Mapping
 - **GPIO Count:** Up to **40 programmable GPIOs** (`GPIO0`–`GPIO39`).
 - **ADC:** 12-bit SAR ADC supporting oneshot and continuous modes (no Wi-Fi conflict).
-- **Hardware PWM:** LEDC (6 low-speed channels via GPIO matrix), MCPWM.
-- **Connectivity:** UART, I2C, SPI, I2S (for LE Audio codecs), USB-Serial/JTAG, RMT, PCNT, ETM, GDMA.
+- **Touch:** Capacitive touch sensor **v3** (15 channels `TOUCH0`–`TOUCH14` on `GPIO0`–`3` and `GPIO29`–`39`, 3-frequency hopping, waterproof, proximity).
+- **Hardware PWM:** LEDC (**8 low-speed channels** via GPIO matrix), MCPWM.
+- **USB:** Native **USB-Serial/JTAG** (`GPIO13` D-, `GPIO14` D+) **plus** separate **USB 1.1/2.0 Full-Speed OTG** (`GPIO21` D-, `GPIO22` D+, host & device).
+- **Connectivity:** UART, I2C, SPI, I2S (for LE Audio codecs), **TWAI / CAN FD** (1× controller), RMT, PCNT, SDM, Analog Comparator, Temperature Sensor, PARLIO (8-bit), ETM, GDMA.
 
 ## 4. Hardware Safety & Constraints
 - **ADC/Wi-Fi Conflict:** **None** (no Wi-Fi radio).

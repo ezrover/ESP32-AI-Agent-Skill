@@ -77,7 +77,7 @@ _NON_EXISTENT_GPIOS: Dict[str, Set[int]] = {
     "esp32s3": {22, 23, 24, 25},
 }
 
-# Per-variant LEDC PWM channel limits
+# Per-variant LEDC PWM channel limits (verified against espressif/esp-idf soc_caps.h)
 _MAX_PWM_CHANNELS: Dict[str, int] = {
     "esp32": 16,      # 8 high-speed + 8 low-speed
     "esp32s2": 8,     # 8 low-speed
@@ -88,9 +88,94 @@ _MAX_PWM_CHANNELS: Dict[str, int] = {
     "esp32c6": 6,     # 6 low-speed
     "esp32c61": 6,    # 6 low-speed
     "esp32h2": 6,     # 6 low-speed
-    "esp32h4": 6,     # 6 low-speed
+    "esp32h4": 8,     # 8 low-speed (SOC_LEDC_CHANNEL_NUM = 8)
     "esp32p4": 8,     # 8 low-speed
 }
+
+# Native USB D-/D+ GPIOs per variant (verified from espressif/esp-idf usb_pins.h / io_mux_reg.h)
+_USB_PINS: Dict[str, Dict[int, str]] = {
+    "esp32s2": {19: "USB-OTG D-", 20: "USB-OTG D+"},
+    "esp32s3": {19: "USB-OTG / USB-Serial/JTAG D-", 20: "USB-OTG / USB-Serial/JTAG D+"},
+    "esp32c3": {18: "USB-Serial/JTAG D-", 19: "USB-Serial/JTAG D+"},
+    "esp32c5": {13: "USB-Serial/JTAG D-", 14: "USB-Serial/JTAG D+"},
+    "esp32c6": {12: "USB-Serial/JTAG D-", 13: "USB-Serial/JTAG D+"},
+    "esp32c61": {12: "USB-Serial/JTAG D-", 13: "USB-Serial/JTAG D+"},
+    "esp32h2": {26: "USB-Serial/JTAG D-", 27: "USB-Serial/JTAG D+"},
+    "esp32h4": {
+        13: "USB-Serial/JTAG D-", 14: "USB-Serial/JTAG D+",
+        21: "USB-OTG D-", 22: "USB-OTG D+",
+    },
+    "esp32p4": {
+        24: "USB-Serial/JTAG D-", 25: "USB-Serial/JTAG D+",
+        26: "USB-OTG FS D-", 27: "USB-OTG FS D+",
+    },
+}
+
+# Fixed USB-OTG D-/D+ GPIO pins per OTG-capable variant (P4 HS OTG uses dedicated package pads)
+_USB_OTG_PINS: Dict[str, Set[int]] = {
+    "esp32s2": {19, 20},
+    "esp32s3": {19, 20},
+    "esp32h4": {21, 22},
+    "esp32p4": {26, 27},
+}
+
+# Fixed USB-Serial/JTAG D-/D+ GPIO pins per USJ-capable variant
+_USB_SERIAL_JTAG_PINS: Dict[str, Set[int]] = {
+    "esp32s3": {19, 20},
+    "esp32c3": {18, 19},
+    "esp32c5": {13, 14},
+    "esp32c6": {12, 13},
+    "esp32c61": {12, 13},
+    "esp32h2": {26, 27},
+    "esp32h4": {13, 14},
+    "esp32p4": {24, 25},
+}
+
+# Fixed Analog Comparator analog IO pads per variant (from esp_hal_ana_cmpr/<chip>/ana_cmpr_periph.c)
+_ANA_CMPR_PINS: Dict[str, Set[int]] = {
+    "esp32c5": {8, 9},             # GPIO9 src, GPIO8 ext_ref
+    "esp32c61": {8, 9},            # GPIO9 src, GPIO8 ext_ref
+    "esp32h2": {10, 11},           # GPIO11 src, GPIO10 ext_ref
+    "esp32h4": {0, 1, 2, 3},       # pad_gpios 0-3
+    "esp32p4": {51, 52, 53, 54},   # Unit0 GPIO52/51, Unit1 GPIO54/53
+}
+
+# Silicon peripheral availability sets (verified from espressif/esp-idf soc_caps.h)
+_USB_OTG_VARIANTS: Set[str] = {"esp32s2", "esp32s3", "esp32h4", "esp32p4"}
+_TOUCH_VARIANTS: Set[str] = {"esp32", "esp32s2", "esp32s3", "esp32h4", "esp32p4"}
+_DAC_VARIANTS: Set[str] = {"esp32", "esp32s2"}
+_PCNT_VARIANTS: Set[str] = {"esp32", "esp32s2", "esp32s3", "esp32c5", "esp32c6", "esp32h2", "esp32h4", "esp32p4"}
+_RMT_VARIANTS: Set[str] = {"esp32", "esp32s2", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32h2", "esp32h4", "esp32p4"}
+_SDM_VARIANTS: Set[str] = {"esp32", "esp32s2", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32h2", "esp32h4", "esp32p4"}
+_TWAI_VARIANTS: Set[str] = {"esp32", "esp32s2", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32h2", "esp32h4", "esp32p4"}
+_CAN_FD_VARIANTS: Set[str] = {"esp32c5", "esp32h4"}
+_ANA_CMPR_VARIANTS: Set[str] = {"esp32c5", "esp32c61", "esp32h2", "esp32h4", "esp32p4"}
+_PARLIO_VARIANTS: Set[str] = {"esp32c5", "esp32c6", "esp32h2", "esp32h4", "esp32p4"}
+
+# Dedicated hardware-owned peripheral protocol_bus names (must NOT be initialized as plain GPIO in codegen)
+_DEDICATED_PERIPHERAL_BUSES: Set[str] = {
+    "usb", "usb_host", "usb_otg", "usb_device", "usb_serial_jtag", "usj",
+    "touch", "dac", "sdm", "twai", "can", "can_fd", "canfd",
+    "rmt", "pcnt", "ana_cmpr", "comparator", "parlio",
+}
+
+
+def _normalize_protocol(protocol_bus: Any) -> str:
+    """Normalize protocol_bus strings ('USB-Serial/JTAG', 'USB Host', 'can-fd', '  i2c ') -> canonical snake_case."""
+    return re.sub(r"[\s\-/]+", "_", str(protocol_bus or "").lower().strip()).strip("_")
+
+
+def _is_adc_pin_assignment(function: str, protocol_bus: str) -> bool:
+    """Determine if a pin assignment is an ADC analog input without misclassifying DAC/SDM/AnaCmpr."""
+    proto = _normalize_protocol(protocol_bus)
+    if proto == "adc":
+        return True
+    if proto not in ("", "gpio"):
+        return False
+    fl = str(function or "").lower()
+    if "analog_out" in fl:
+        return False
+    return "adc" in fl or "analog" in fl
 
 # Per-variant ADC2 GPIOs (conflict with WiFi — ESP32/S2/S3 plus ESP32-C3 GPIO5 [Errata ADC-183])
 _ADC2_GPIOS: Dict[str, Set[int]] = {
@@ -472,7 +557,7 @@ class Esp32Platform(Platform):
         return None
 
     def _get_touch_channel(self, gpio_num: int) -> Optional[str]:
-        """Get touch channel for a GPIO if available (variant-aware)."""
+        """Get touch channel for a GPIO if available (variant-aware, from esp-idf touch_sensor_channel.h)."""
         variant_lower = self.variant.lower()
         if variant_lower == "esp32":
             touch_map = {
@@ -481,11 +566,18 @@ class Esp32Platform(Platform):
                 33: "TOUCH8", 32: "TOUCH9",
             }
         elif "s2" in variant_lower or "s3" in variant_lower:
-            # ESP32-S2/S3: Touch on GPIO1-14
+            # ESP32-S2/S3 (v2): Touch on GPIO1-14
             touch_map = {i: f"TOUCH{i}" for i in range(1, 15)}
+        elif variant_lower == "esp32p4":
+            # ESP32-P4 (v3): TOUCH1-TOUCH14 on GPIO2-15 (TOUCH0 is internal)
+            touch_map = {g: f"TOUCH{g - 1}" for g in range(2, 16)}
+        elif variant_lower == "esp32h4":
+            # ESP32-H4 (v3): TOUCH0-3 on GPIO0-3, TOUCH4-14 on GPIO29-39
+            touch_map = {0: "TOUCH0", 1: "TOUCH1", 2: "TOUCH2", 3: "TOUCH3"}
+            for g in range(29, 40):
+                touch_map[g] = f"TOUCH{g - 25}"
         else:
-            # C2/C3/C5/C6/C61/H2 lack touch hardware; P4/H4 touch maps are
-            # intentionally omitted here pending target header channel tables
+            # C2/C3/C5/C6/C61/H2 lack capacitive touch hardware
             touch_map = {}
         return touch_map.get(gpio_num)
 
@@ -534,6 +626,10 @@ class Esp32Platform(Platform):
         if uart0_group and gpio_num in uart0_group.pins.values():
             signal = [k for k, v in uart0_group.pins.items() if v == gpio_num][0]
             notes.append(f"UART0 {signal} - connected to USB serial")
+
+        usb_pins = _USB_PINS.get(self.variant, {})
+        if gpio_num in usb_pins:
+            notes.append(f"{usb_pins[gpio_num]} - native USB pin")
 
         return "; ".join(notes) if notes else ""
 
@@ -845,6 +941,9 @@ class Esp32Platform(Platform):
 
         # Track seen GPIOs for conflict detection: gpio -> (function, protocol_bus)
         seen_gpios = {}  # type: Dict[int, tuple]
+        usb_host_advisory_emitted = False
+        s3_otg_boot_advisory_emitted = False
+        usb_pins_map = _USB_PINS.get(self.variant, {})
 
         # Get variant-specific pin sets
         flash_pins = self._get_flash_pins()
@@ -971,13 +1070,16 @@ class Esp32Platform(Platform):
                     "severity": "warning"
                 })
 
-            # Check 2: DIRECT_CONFLICT (bus protocols like I2C/SPI share pins)
+            # Normalize protocol_bus once for all checks below (handles whitespace, hyphens, mixed case)
+            proto_lower = _normalize_protocol(protocol_bus)
+
+            # Check 2: DIRECT_CONFLICT (bus protocols like I2C/SPI/1-Wire share pins)
             if gpio in seen_gpios:
                 prev_func, prev_proto = seen_gpios[gpio]
-                bus_protocols = ("i2c", "spi", "1wire", "onewire")
+                bus_protocols = ("i2c", "spi", "1wire", "1_wire", "onewire")
                 is_bus_share = (
-                    protocol_bus.lower() in bus_protocols
-                    and prev_proto.lower() in bus_protocols
+                    proto_lower in bus_protocols
+                    and prev_proto in bus_protocols
                     and prev_func.lower() == function.lower()
                 )
                 if not is_bus_share:
@@ -989,7 +1091,7 @@ class Esp32Platform(Platform):
                         "severity": "error"
                     })
             else:
-                seen_gpios[gpio] = (function, protocol_bus)
+                seen_gpios[gpio] = (function, proto_lower)
 
             # Check 3: INPUT_ONLY
             if gpio in input_only_pins:
@@ -1002,13 +1104,13 @@ class Esp32Platform(Platform):
                         "severity": "error"
                     })
                 # Bidirectional buses (I2C SDA, 1-Wire) require open-drain drive
-                bidirectional_protocols = ("i2c", "onewire", "1wire")
-                if protocol_bus.lower() in bidirectional_protocols:
+                bidirectional_protocols = ("i2c", "onewire", "1wire", "1_wire")
+                if proto_lower in bidirectional_protocols:
                     errors.append({
                         "gpio": gpio,
                         "code": ConflictType.INPUT_ONLY.value,
                         "message": f"GPIO{gpio} is input-only on {self.variant}. "
-                                   f"{protocol_bus.upper()} requires bidirectional (open-drain) drive "
+                                   f"{protocol_bus.strip().upper()} requires bidirectional (open-drain) drive "
                                    f"which input-only pins cannot provide.",
                         "severity": "error"
                     })
@@ -1022,11 +1124,7 @@ class Esp32Platform(Platform):
                     })
 
             # Check 4: ADC2_WIFI (and ESP32-C3 GPIO5 Errata ADC-183 even without WiFi)
-            is_adc_use = (
-                "adc" in function.lower() or
-                "analog" in function.lower() or
-                protocol_bus.lower() == "adc"
-            )
+            is_adc_use = _is_adc_pin_assignment(function, protocol_bus)
             if gpio in adc2_gpios and is_adc_use:
                 if wifi_enabled:
                     errors.append({
@@ -1069,6 +1167,192 @@ class Esp32Platform(Platform):
                     "message": f"GPIO{gpio} is the UART0 {signal} pin (USB serial) on {self.variant}. "
                                f"Using it for peripherals may interfere with flashing and serial monitor.",
                     "severity": "warning"
+                })
+
+            # Check 5c: Native USB D-/D+ pin reuse warning (when used for non-USB peripherals)
+            is_usb_bus = proto_lower in ("usb", "usb_host", "usb_otg", "usb_device", "usb_serial_jtag", "usj")
+            if gpio in usb_pins_map and not is_usb_bus:
+                if gpio in _USB_SERIAL_JTAG_PINS.get(self.variant, set()) or self.variant == "esp32s2":
+                    impact = "Reassigning it disables native USB flashing/debugging (wire BOOT button for recovery)."
+                else:
+                    impact = "Reassigning it makes the native USB-OTG FS PHY on this pin pair unavailable."
+                warnings.append({
+                    "gpio": gpio,
+                    "code": ConflictType.PERIPHERAL_GROUP.value,
+                    "message": f"GPIO{gpio} is {usb_pins_map[gpio]} on {self.variant}. {impact}",
+                    "severity": "warning"
+                })
+
+            # Check 5d: Silicon capability validation for built-in ESP32 tools
+            if proto_lower in ("usb_host", "usb_otg", "usb_device", "usb"):
+                if self.variant not in _USB_OTG_VARIANTS:
+                    errors.append({
+                        "gpio": gpio,
+                        "code": ConflictType.RESOURCE_CONFLICT.value,
+                        "message": f"{self.variant} has no USB-OTG hardware controller (USB-Serial/JTAG-only or no USB). "
+                                   f"Use ESP32-S2, ESP32-S3, ESP32-H4, or ESP32-P4 for USB Host/Device OTG.",
+                        "severity": "error"
+                    })
+                else:
+                    valid_otg_gpios = _USB_OTG_PINS[self.variant]
+                    if gpio not in valid_otg_gpios:
+                        pin_str = "/".join(f"GPIO{p}" for p in sorted(valid_otg_gpios))
+                        extra = " (or dedicated HS OTG package pads)" if self.variant == "esp32p4" else ""
+                        errors.append({
+                            "gpio": gpio,
+                            "code": ConflictType.ALT_FUNCTION.value,
+                            "message": f"GPIO{gpio} cannot carry USB-OTG D-/D+ on {self.variant}. "
+                                       f"USB-OTG PHY pins are fixed at {pin_str}{extra}.",
+                            "severity": "error"
+                        })
+                    else:
+                        if proto_lower in ("usb_host", "usb_otg") and not usb_host_advisory_emitted:
+                            usb_host_advisory_emitted = True
+                            s3_note = (
+                                " On ESP32-S3, OTG shares the PHY with USB-Serial/JTAG so auto-reset flashing stops working (hold BOOT to flash)."
+                                if self.variant == "esp32s3" else ""
+                            )
+                            if self.variant == "esp32s3":
+                                s3_otg_boot_advisory_emitted = True
+                            p4_note = (
+                                " On ESP32-P4 FS OTG (GPIO26/27), set usb_host_config_t.peripheral_map = BIT1; use dedicated HS pads for 480 Mbps."
+                                if self.variant == "esp32p4" else ""
+                            )
+                            warnings.append({
+                                "gpio": gpio,
+                                "code": ConflictType.PERIPHERAL_GROUP.value,
+                                "message": f"USB Host/OTG mode on {self.variant} requires an external 5V VBUS supply/boost + "
+                                           f"current-limiting load switch (~500mA) and bulk cap when acting as host.{s3_note}{p4_note}",
+                                "severity": "warning"
+                            })
+                        elif self.variant == "esp32s3" and not s3_otg_boot_advisory_emitted:
+                            s3_otg_boot_advisory_emitted = True
+                            warnings.append({
+                                "gpio": gpio,
+                                "code": ConflictType.PERIPHERAL_GROUP.value,
+                                "message": "On ESP32-S3, USB-OTG Device/Host shares the PHY (GPIO19/20) with USB-Serial/JTAG, "
+                                           "so auto-reset flashing stops working while OTG is active (hold BOOT and tap RESET to flash).",
+                                "severity": "warning"
+                            })
+            elif proto_lower in ("usb_serial_jtag", "usj"):
+                if self.variant not in _USB_SERIAL_JTAG_PINS:
+                    errors.append({
+                        "gpio": gpio,
+                        "code": ConflictType.RESOURCE_CONFLICT.value,
+                        "message": f"{self.variant} has no built-in USB-Serial/JTAG controller "
+                                   f"(available on S3, C3, C5, C6, C61, H2, H4, P4, S31).",
+                        "severity": "error"
+                    })
+                elif gpio not in _USB_SERIAL_JTAG_PINS[self.variant]:
+                    pin_str = "/".join(f"GPIO{p}" for p in sorted(_USB_SERIAL_JTAG_PINS[self.variant]))
+                    errors.append({
+                        "gpio": gpio,
+                        "code": ConflictType.ALT_FUNCTION.value,
+                        "message": f"GPIO{gpio} cannot carry USB-Serial/JTAG D-/D+ on {self.variant}. "
+                                   f"Fixed USB-Serial/JTAG pins: {pin_str}.",
+                        "severity": "error"
+                    })
+            elif proto_lower == "touch":
+                if self.variant not in _TOUCH_VARIANTS:
+                    errors.append({
+                        "gpio": gpio,
+                        "code": ConflictType.RESOURCE_CONFLICT.value,
+                        "message": f"{self.variant} has no built-in capacitive touch hardware. "
+                                   f"Use ESP32, ESP32-S2, ESP32-S3, ESP32-H4, or ESP32-P4 (or an external touch IC).",
+                        "severity": "error"
+                    })
+                elif self._get_touch_channel(gpio) is None:
+                    errors.append({
+                        "gpio": gpio,
+                        "code": ConflictType.ALT_FUNCTION.value,
+                        "message": f"GPIO{gpio} is not a capacitive touch pad on {self.variant} "
+                                   f"(touch channels are hardware-fixed and cannot be routed via the GPIO matrix).",
+                        "severity": "error"
+                    })
+                elif pull in ("down", "internal_down", "external_down"):
+                    warnings.append({
+                        "gpio": gpio,
+                        "code": ConflictType.RESOURCE_CONFLICT.value,
+                        "message": f"GPIO{gpio} (touch): never pull down or tie a capacitive touch pad to GND "
+                                   f"(readings lock to a stuck constant).",
+                        "severity": "warning"
+                    })
+            elif proto_lower == "dac":
+                if self.variant not in _DAC_VARIANTS:
+                    sdm_hint = " Use Sigma-Delta Modulation (protocol_bus='sdm') + passive RC filter instead." if self.variant in _SDM_VARIANTS else ""
+                    errors.append({
+                        "gpio": gpio,
+                        "code": ConflictType.RESOURCE_CONFLICT.value,
+                        "message": f"{self.variant} has no built-in 8-bit DAC (only ESP32 and ESP32-S2 among modeled variants).{sdm_hint}",
+                        "severity": "error"
+                    })
+                elif self._get_dac_channel(gpio) is None:
+                    dac_pins = "GPIO25/GPIO26" if self.variant == "esp32" else "GPIO17/GPIO18"
+                    errors.append({
+                        "gpio": gpio,
+                        "code": ConflictType.ALT_FUNCTION.value,
+                        "message": f"GPIO{gpio} is not a DAC pin on {self.variant}. Fixed DAC pins: {dac_pins}.",
+                        "severity": "error"
+                    })
+            elif proto_lower == "pcnt" and self.variant not in _PCNT_VARIANTS:
+                c3_hint = " On ESP32-C3, use the espressif/knob software decoder for rotary encoders." if self.variant == "esp32c3" else ""
+                errors.append({
+                    "gpio": gpio,
+                    "code": ConflictType.RESOURCE_CONFLICT.value,
+                    "message": f"{self.variant} has no hardware PCNT pulse counter.{c3_hint}",
+                    "severity": "error"
+                })
+            elif proto_lower == "rmt" and self.variant not in _RMT_VARIANTS:
+                errors.append({
+                    "gpio": gpio,
+                    "code": ConflictType.RESOURCE_CONFLICT.value,
+                    "message": f"{self.variant} has no RMT peripheral (absent on ESP32-C2 and ESP32-C61).",
+                    "severity": "error"
+                })
+            elif proto_lower == "sdm" and self.variant not in _SDM_VARIANTS:
+                errors.append({
+                    "gpio": gpio,
+                    "code": ConflictType.RESOURCE_CONFLICT.value,
+                    "message": f"{self.variant} has no Sigma-Delta Modulator (SDM) peripheral (absent on ESP32-C2 and ESP32-C61).",
+                    "severity": "error"
+                })
+            elif proto_lower in ("twai", "can") and self.variant not in _TWAI_VARIANTS:
+                errors.append({
+                    "gpio": gpio,
+                    "code": ConflictType.RESOURCE_CONFLICT.value,
+                    "message": f"{self.variant} has no built-in TWAI/CAN controller (absent on ESP32-C2 and ESP32-C61).",
+                    "severity": "error"
+                })
+            elif proto_lower in ("can_fd", "canfd") and self.variant not in _CAN_FD_VARIANTS:
+                errors.append({
+                    "gpio": gpio,
+                    "code": ConflictType.RESOURCE_CONFLICT.value,
+                    "message": f"{self.variant} does not support CAN FD in hardware. Use ESP32-C5, ESP32-H4, or ESP32-S31 (or external MCP2518FD).",
+                    "severity": "error"
+                })
+            elif proto_lower in ("ana_cmpr", "comparator"):
+                if self.variant not in _ANA_CMPR_VARIANTS:
+                    errors.append({
+                        "gpio": gpio,
+                        "code": ConflictType.RESOURCE_CONFLICT.value,
+                        "message": f"{self.variant} has no built-in Analog Comparator (supported on C5, C61, H2, H4, P4, S31).",
+                        "severity": "error"
+                    })
+                elif gpio not in _ANA_CMPR_PINS[self.variant]:
+                    pin_str = "/".join(f"GPIO{p}" for p in sorted(_ANA_CMPR_PINS[self.variant]))
+                    errors.append({
+                        "gpio": gpio,
+                        "code": ConflictType.ALT_FUNCTION.value,
+                        "message": f"GPIO{gpio} is not a fixed Analog Comparator pad on {self.variant} "
+                                   f"(not GPIO-matrix routable). Fixed ana_cmpr pads: {pin_str}.",
+                        "severity": "error"
+                    })
+            elif proto_lower == "parlio" and self.variant not in _PARLIO_VARIANTS:
+                errors.append({
+                    "gpio": gpio,
+                    "code": ConflictType.RESOURCE_CONFLICT.value,
+                    "message": f"{self.variant} has no PARLIO peripheral (supported on C5, C6, H2, H4, P4, S31).",
+                    "severity": "error"
                 })
 
             # Check 6: PSRAM_PIN
@@ -1121,24 +1405,30 @@ class Esp32Platform(Platform):
                     })
 
             # Check 8: MISSING_PULLUP
-            if protocol_bus.lower() in ("i2c", "onewire", "1wire"):
+            if proto_lower in ("i2c", "onewire", "1wire", "1_wire"):
                 if pull != "external_up":
                     warnings.append({
                         "gpio": gpio,
                         "code": ConflictType.MISSING_PULLUP.value,
-                        "message": f"GPIO{gpio} ({protocol_bus}) requires external "
+                        "message": f"GPIO{gpio} ({protocol_bus.strip()}) requires external "
                                    f"pull-up (4.7k recommended). Internal ~45k is "
                                    f"too weak.",
                         "severity": "warning"
                     })
 
-        # Check 9: PWM channel count (variant-aware)
+        # Check 9: PWM channel count (variant-aware, consistent with _categorize_pins)
         # Guard: only count dict entries — non-dicts were rejected with 'continue' above
+        non_pwm_buses = {"i2c", "spi", "uart", "1wire", "1_wire", "onewire", "adc"} | _DEDICATED_PERIPHERAL_BUSES
         pwm_count = sum(
             1 for p in pins_list
             if isinstance(p, dict)
-            and (str(p.get("protocol_bus") or "").lower() == "pwm"
-                 or "PWM" in str(p.get("function") or "").upper())
+            and (
+                _normalize_protocol(p.get("protocol_bus")) == "pwm"
+                or (
+                    _normalize_protocol(p.get("protocol_bus")) not in non_pwm_buses
+                    and "PWM" in str(p.get("function") or "").upper()
+                )
+            )
         )
         max_pwm = self._get_max_pwm_channels()
         if pwm_count > max_pwm:
@@ -1206,12 +1496,12 @@ class Esp32Platform(Platform):
 
         # Long keywords safe for substring matching
         output_substr = ["output", "led", "relay", "motor", "mosi", "sclk",
-                        "dout", "reset", "enable"]
+                        "dout", "reset", "enable", "ws2812", "neopixel"]
         input_substr = ["miso", "din", "input", "analog_in"]
 
         # Short keywords require exact token match to avoid false positives
         # (e.g., "rx" in "matrix", "en" in "screen", "cs" in "physics")
-        output_tokens = {"tx", "cs", "ss", "en", "rst", "clk", "pwm"}
+        output_tokens = {"tx", "cs", "ss", "en", "rst", "clk", "pwm", "out"}
         input_tokens = {"rx", "adc"}
 
         # Check input signals first
@@ -1229,9 +1519,10 @@ class Esp32Platform(Platform):
             return True
 
         # Protocol-based detection
-        if proto_lower == "pwm":
+        proto_norm = _normalize_protocol(proto_lower)
+        if proto_norm in ("pwm", "dac", "sdm"):
             return True
-        if proto_lower == "gpio" and "out" in func_lower:
+        if proto_norm == "gpio" and "out" in func_lower:
             return True
 
         return False
@@ -1549,12 +1840,13 @@ class Esp32Platform(Platform):
             "pwm": [],
             "onewire": [],
             "adc": [],
+            "peripheral": [],
             "gpio_output": [],
             "gpio_input": [],
         }
 
         for pin in pins_list:
-            protocol = (pin.get("protocol_bus") or "").lower()
+            protocol = _normalize_protocol(pin.get("protocol_bus"))
             function = (pin.get("function") or "").upper()
 
             if protocol == "i2c":
@@ -1563,11 +1855,13 @@ class Esp32Platform(Platform):
                 categories["spi"].append(pin)
             elif protocol == "uart":
                 categories["uart"].append(pin)
-            elif protocol == "pwm" or "PWM" in function:
+            elif protocol in _DEDICATED_PERIPHERAL_BUSES:
+                categories["peripheral"].append(pin)
+            elif protocol == "pwm" or (protocol not in ("1wire", "1_wire", "onewire", "adc") and "PWM" in function):
                 categories["pwm"].append(pin)
-            elif protocol in ("1wire", "onewire") or "1-WIRE" in function:
+            elif protocol in ("1wire", "1_wire", "onewire") or "1-WIRE" in function:
                 categories["onewire"].append(pin)
-            elif protocol == "adc" or "ADC" in function or "ANALOG" in function:
+            elif _is_adc_pin_assignment(pin.get("function", ""), pin.get("protocol_bus", "")):
                 categories["adc"].append(pin)
             elif self._is_output_function(
                 pin.get("function", ""), pin.get("protocol_bus", ""),
@@ -1687,7 +1981,30 @@ class Esp32Platform(Platform):
             cmake_requires.append("esp_driver_ledc")
         if categories["adc"]:
             cmake_requires.append("esp_adc")
+        extra_protos = {_normalize_protocol(p.get("protocol_bus")) for p in pins_list}
+        proto_to_cmake = [
+            ({"touch"}, "esp_driver_touch_sens"),
+            ({"dac"}, "esp_driver_dac"),
+            ({"sdm"}, "esp_driver_sdm"),
+            ({"rmt"}, "esp_driver_rmt"),
+            ({"pcnt"}, "esp_driver_pcnt"),
+            ({"twai", "can", "can_fd", "canfd"}, "esp_driver_twai"),
+            ({"ana_cmpr", "comparator"}, "esp_driver_ana_cmpr"),
+            ({"parlio"}, "esp_driver_parlio"),
+            ({"usb_host", "usb_otg"}, "usb"),
+            ({"usb_device"}, "esp_tinyusb"),
+            ({"usb_serial_jtag", "usj"}, "esp_driver_usb_serial_jtag"),
+        ]
+        for keys, comp in proto_to_cmake:
+            if extra_protos & keys and comp not in cmake_requires:
+                cmake_requires.append(comp)
         config_lines.append(f"# ESP-IDF v6.0 CMakeLists.txt REQUIRES: {' '.join(cmake_requires)}")
+        if extra_protos & {"usb_host", "usb_otg"}:
+            config_lines.append('# ESP-IDF v6.0+ managed component: idf.py add-dependency "espressif/usb"')
+        if "usb_device" in extra_protos:
+            config_lines.append('# Managed component: idf.py add-dependency "espressif/esp_tinyusb"')
+        if "usb" in extra_protos:
+            config_lines.append('# Specify protocol_bus="usb_host" (espressif/usb) or "usb_device" (espressif/esp_tinyusb)')
 
         if wifi_enabled:
             if self.variant in _NO_WIFI_VARIANTS:
@@ -1735,7 +2052,7 @@ class Esp32Platform(Platform):
         for pin in pins_list:
             gpio = pin.get("gpio", 0)
             function = pin.get("function", "")
-            protocol = pin.get("protocol_bus", "").lower()
+            protocol = _normalize_protocol(pin.get("protocol_bus"))
             device = pin.get("device", "")
             pull = pin.get("pull", "none")
             notes = pin.get("notes", "")
@@ -1762,6 +2079,23 @@ class Esp32Platform(Platform):
         if categories["onewire"]:
             wiring_notes.append(
                 "Add 4.7kΩ pull-up resistor on 1-Wire data line to 3.3V"
+            )
+
+        if extra_protos & {"usb_host", "usb_otg"}:
+            wiring_notes.append(
+                "USB Host/OTG: provide external 5V VBUS supply/boost + 500mA current-limit load switch + 100-150uF VBUS bulk cap when acting as host"
+            )
+        if "touch" in extra_protos:
+            wiring_notes.append(
+                "Capacitive Touch: add 470Ω-1kΩ series ESD resistor near MCU pin; never tie pad to GND"
+            )
+        if "sdm" in extra_protos:
+            wiring_notes.append(
+                "Sigma-Delta (SDM): add passive RC low-pass filter (e.g. 1kΩ + 100nF) to smooth analog output"
+            )
+        if extra_protos & {"twai", "can", "can_fd", "canfd"}:
+            wiring_notes.append(
+                "TWAI/CAN: connect external 3.3V CAN transceiver (e.g. SN65HVD230 or TJA1051T/3) with 120Ω bus termination"
             )
 
         # Add module-specific PSRAM wiring note (derived from _is_psram_reserved)
@@ -1806,10 +2140,9 @@ class Esp32Platform(Platform):
         if wifi_enabled:
             for pin in pins_list:
                 gpio = pin.get("gpio", 0)
-                function = pin.get("function", "").lower()
-                protocol = pin.get("protocol_bus", "").lower()
-
-                is_adc_use = "adc" in function or "analog" in function or protocol == "adc"
+                is_adc_use = _is_adc_pin_assignment(
+                    pin.get("function", ""), pin.get("protocol_bus", "")
+                )
                 if is_adc_use and self._is_adc2_pin(gpio):
                     warnings.append(
                         f"GPIO{gpio} uses ADC2 which is unavailable during WiFi. "
@@ -2076,6 +2409,16 @@ class Esp32Platform(Platform):
                 lines.append(f"    sensors{suffix}.begin();")
             lines.append("")
 
+        # Dedicated hardware peripheral pins (do NOT call pinMode on USB/Touch/DAC/SDM/TWAI/RMT/PCNT/AnaCmpr/PARLIO)
+        if categories["peripheral"]:
+            lines.append("    // Peripheral-owned pins (initialized by their dedicated driver — do NOT call pinMode())")
+            for pin in categories["peripheral"]:
+                gpio = pin.get("gpio", 0)
+                proto = self._sanitize_comment(_normalize_protocol(pin.get("protocol_bus")))
+                const_name = symbol_map.get(gpio, f"GPIO{gpio}")
+                lines.append(f"    // {const_name}_PIN (GPIO{gpio}): owned by {proto} peripheral driver")
+            lines.append("")
+
         lines.append('    Serial.println("GPIO initialized");')
         lines.append("}")
         lines.append("")
@@ -2123,10 +2466,14 @@ class Esp32Platform(Platform):
                 continue
             device = str(pin.get("device") or "")
             function = str(pin.get("function") or "")
-            protocol = str(pin.get("protocol_bus") or "").lower()
+            protocol = _normalize_protocol(pin.get("protocol_bus"))
 
-            # For protocol pins (I2C, SPI, UART), include function in name
-            if protocol in ("i2c", "spi", "uart"):
+            # For multi-signal protocol buses, include function in the symbol name
+            if protocol in (
+                "i2c", "spi", "uart",
+                "usb", "usb_host", "usb_otg", "usb_device", "usb_serial_jtag", "usj",
+                "twai", "can", "can_fd", "canfd", "pcnt", "parlio", "ana_cmpr", "comparator",
+            ):
                 name_base = f"{device}_{function}" if device else function
             else:
                 name_base = device if device else function
@@ -2477,6 +2824,16 @@ class Esp32Platform(Platform):
             lines.extend(adc_config)
             lines.append("")
 
+        # Dedicated hardware peripheral pins (do NOT call gpio_config() on USB/Touch/DAC/SDM/TWAI/RMT/PCNT/AnaCmpr/PARLIO)
+        if categories["peripheral"]:
+            lines.append("    // Peripheral-owned pins (initialized by their dedicated ESP-IDF driver — do NOT call gpio_config())")
+            for pin in categories["peripheral"]:
+                gpio = pin.get("gpio", 0)
+                proto = self._sanitize_comment(_normalize_protocol(pin.get("protocol_bus")))
+                const_name = symbol_map.get(gpio, f"GPIO{gpio}")
+                lines.append(f"    // {const_name}_PIN (GPIO{gpio}): owned by {proto} peripheral driver")
+            lines.append("")
+
         lines.append('    ESP_LOGI(TAG, "GPIO initialized");')
         lines.append("}")
         lines.append("")
@@ -2508,6 +2865,28 @@ class Esp32Platform(Platform):
 
         if categories["adc"]:
             lines.append('#include "esp_adc/adc_oneshot.h"')
+
+        if categories["peripheral"]:
+            p_protos = {_normalize_protocol(p.get("protocol_bus")) for p in categories["peripheral"]}
+            p_headers = [
+                ({"touch"}, '#include "driver/touch_sens.h"'),
+                ({"dac"}, '#include "driver/dac_oneshot.h"'),
+                ({"sdm"}, '#include "driver/sdm.h"'),
+                ({"rmt"}, '#include "driver/rmt_tx.h"'),
+                ({"pcnt"}, '#include "driver/pulse_cnt.h"'),
+                ({"twai", "can", "can_fd", "canfd"}, '#include "esp_twai.h"'),
+                ({"ana_cmpr", "comparator"}, '#include "driver/ana_cmpr.h"'),
+                ({"parlio"}, '#include "driver/parlio_tx.h"'),
+                ({"usb_host", "usb_otg"}, '#include "usb/usb_host.h"  // IDF v6.0+: idf.py add-dependency "espressif/usb"'),
+                ({"usb_serial_jtag", "usj"}, '#include "driver/usb_serial_jtag.h"'),
+            ]
+            for keys, inc in p_headers:
+                if p_protos & keys:
+                    lines.append(inc)
+            if "usb_device" in p_protos:
+                lines.append('// USB Device: add espressif/esp_tinyusb component (#include "tinyusb.h")')
+            if "usb" in p_protos and not (p_protos & {"usb_host", "usb_otg", "usb_device"}):
+                lines.append('// USB-OTG: specify protocol_bus="usb_host" (espressif/usb) or "usb_device" (espressif/esp_tinyusb)')
 
         lines.append('#include "esp_log.h"')
 

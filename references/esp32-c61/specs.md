@@ -1,6 +1,6 @@
 # ESP32-C61 Specifications
 
-> Last verified: 2026-12-27 | Primary source: Espressif ESP32-C61 Series Datasheet & ESP-IDF v5.5/v6.0 docs
+> Last verified: 2027-01-01 | Primary source: Espressif ESP32-C61 Series Datasheet & `espressif/esp-idf` `soc_caps.h` / `io_mux_reg.h`
 
 ## 1. Core Architecture
 - **CPU:** Single-core 32-bit RISC-V processor, up to 160 MHz.
@@ -22,11 +22,12 @@
 - **DAC:** **None.**
 - **Touch:** **None.**
 - **Hardware PWM:** LEDC (6 low-speed channels via GPIO matrix).
-- **USB:** Native USB-Serial/JTAG controller.
-- **Connectivity:** UART (`UART0` default TX=`GPIO11`, RX=`GPIO10`), I2C, I2S, SPI2, **SDIO 2.0 Slave** (ideal for ESP-Hosted co-processor use), Temperature Sensor, ETM, GDMA.
+- **USB:** Native USB-Serial/JTAG controller (`GPIO12` D-, `GPIO13` D+; no USB-OTG host/device).
+- **Connectivity:** UART (`UART0` default TX=`GPIO11`, RX=`GPIO10`), I2C, I2S, SPI2, **SDIO 2.0 Slave** (ideal for ESP-Hosted co-processor use), Analog Comparator, Temperature Sensor, ETM, GDMA. *(Note: ESP32-C61 omits RMT, PCNT, SDM, TWAI, and PARLIO.)*
 
 ## 4. Hardware Safety & Constraints
 - **ADC/Wi-Fi Conflict:** **None** (single ADC1 unit).
 - **Flash / PSRAM Pins:** `GPIO15`–`GPIO21` (and `GPIO14` on certain SiP flash/PSRAM variants) are wired internally to in-package SPI flash/PSRAM — **NEVER USE**.
 - **Strapping Pins:** `GPIO3`, `GPIO4`, `GPIO7`, `GPIO8`, `GPIO9`. `GPIO8` and `GPIO9` control boot mode; keep `GPIO9` pulled HIGH for normal SPI boot and avoid heavy capacitive loads on `GPIO9`.
+- **USB Pins:** Reserve `GPIO12` (D-) and `GPIO13` (D+) when using native USB-Serial/JTAG debugging/flashing.
 - **Framework Support:** Supported in **ESP-IDF v5.5+ / v6.0** (`idf.py set-target esp32c61`). In **Arduino-ESP32 v3.x**, requires Arduino as an ESP-IDF component or Lib Builder.

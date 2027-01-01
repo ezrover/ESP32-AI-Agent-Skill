@@ -1,6 +1,6 @@
 # ESP32-S31 Specifications
 
-> Last verified: 2026-12-27 | Primary source: Espressif ESP32-S31 Announcements & Technical Briefs
+> Last verified: 2027-01-01 | Primary source: Espressif ESP32-S31 Technical Briefs & `espressif/esp-idf` `soc_caps.h` / `touch_sensor_channel.h`
 
 ## 1. Core Architecture
 - **CPU:** **Dual-core** 32-bit High-Performance (HP) RISC-V processor, clocked up to **320 MHz** (next-generation successor to the Xtensa-based ESP32-S3).
@@ -22,8 +22,8 @@
   - **16-bit DVP** camera interface.
   - **PPA** (Pixel Processing Accelerator) for 2D hardware scaling/rotation/blending.
   - **JPEG Hardware Codec**.
-- **High-Speed Interfaces:** **USB 2.0 High-Speed OTG**, **1000 Mbps (Gigabit) Ethernet MAC**.
-- **Standard Peripherals:** Flexible GPIO matrix with UART, I2C, I2S, SPI, LEDC PWM, MCPWM, TWAI, ADC, and hardware crypto/security accelerators.
+- **High-Speed Interfaces:** **USB 2.0 High-Speed OTG** + **USB-Serial/JTAG** (`GPIO33` D-, `GPIO34` D+), **1000 Mbps (Gigabit) Ethernet MAC** (with IEEE 1588v2 PTP).
+- **Standard Peripherals:** Flexible GPIO matrix with LP Core (LP-I2C, LP-UART, LP-SPI), Capacitive Touch **v3** (14 channels `TOUCH0`–`TOUCH13` on `GPIO6`–`GPIO19`), **2× 8-bit DAC**, SDM, Analog Comparator, Temperature Sensor, UART, I2C, I2S, SPI, LEDC PWM (8 ch), MCPWM, **2× TWAI (CAN FD)**, RMT (DMA), PCNT, PARLIO (16-bit), BitScrambler, ETM, ADC, and hardware crypto/security accelerators.
 
 ## 4. Hardware Safety & Constraints
 - **Ecosystem Maturity:** Announced in the 2026 Espressif roadmap; verify exact silicon revision, final pinout/strapping table, and ESP-IDF v6.x target readiness in the official Espressif ESP32-S31 Datasheet before PCB tape-out.

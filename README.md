@@ -26,8 +26,8 @@ Once installed, Claude automatically activates this plugin when you work on ESP3
 
 **What it covers:**
 
-- **Chip selection** across **12 ESP32 SoCs** (ESP32, S2, S3, C2, C3, C5, C6, C61, H2, H4, P4, S31)
-- **GPIO validation** across **11 variants** catching strapping pin traps, ADC2/Wi-Fi conflicts, flash pin violations, ESP32-S3 Octal PSRAM (GPIO33–37) conflicts, and input-only pin misuse
+- **Chip selection & built-in BOM savings** across **12 ESP32 SoCs** (ESP32, S2, S3, C2, C3, C5, C6, C61, H2, H4, P4, S31) via `scripts/check_features.py` and `references/builtin-tools-and-bom-savings.md` (SoftAP/captive portal, USB-OTG Host/Device, Bluetooth HID, ESP-NOW v2.0, promiscuous/CSI/FTM, capacitive touch, GPIO Matrix/ETM, ULP/LP Core, RMT, PCNT, SDM, analog comparator, temp sensor, TWAI/CAN FD)
+- **GPIO validation** across **11 variants** catching strapping pin traps, ADC2/Wi-Fi conflicts, flash pin violations, ESP32-S3 Octal PSRAM (GPIO33–37) conflicts, native USB D-/D+ pin clashes, fixed touch/DAC/USB-OTG/peripheral silicon mismatches, and input-only pin misuse
 - **Modern code generation** for **Arduino-ESP32 v3.x** (`ledcAttach`, `Wire`, `SPI`) and **ESP-IDF v5.5 LTS / v6.0** (`driver/i2c_master.h`, `esp_adc/adc_oneshot.h`, `ADC_ATTEN_DB_12`, decoupled `esp_driver_*` CMake `REQUIRES` hints)
 - **Ecosystem & framework references** covering ESP-IDF v5.5/v6.0, Arduino-ESP32 v3.3.x, PlatformIO (`pioarduino`), `esptool` v5, `esp-rs/esp-hal` 1.0, MicroPython, CircuitPython, ESPHome, and Zephyr
 - **Troubleshooting references** (`references/faq/`) distilled from Espressif's ESP-FAQ: build, flash and boot faults, panics, Wi-Fi and Bluetooth, peripherals, storage, networking and production
@@ -61,6 +61,11 @@ Claude will load the relevant reference files, validate your configuration, and 
 The plugin includes Python scripts that Claude invokes during its workflow. You can also run them directly:
 
 ```bash
+# Check built-in feature eligibility & BOM-saving replacements across all 12 SoCs
+python3 scripts/check_features.py --require usb_host ble_hid touch --format text
+python3 scripts/check_features.py --replaces nrf24l01 --format text
+python3 scripts/check_features.py --chip esp32-c6 --check usb_host esp_now --format text
+
 # Validate a GPIO pin assignment (supports hyphenated names and N8R8/N16R8 modules)
 echo '{"platform":"esp32-s3","module":"N16R8","pins":[{"gpio":8,"function":"I2C_SDA","protocol_bus":"i2c"}]}' \
   | python3 scripts/validate_pinmap.py
@@ -129,6 +134,7 @@ The plugin actively prevents these common hardware mistakes:
 | **Octal & Quad PSRAM Conflicts** | Blocks GPIO16–17 on ESP32 PSRAM (`WROVER`/`R2`/`R4`/`R8`), **GPIO33–37 on ESP32-S3 Octal PSRAM (`N4R8`/`N8R8`/`N16R8`/`OCTAL_PSRAM`)**, GPIO15 on ESP32-C5 PSRAM (`R2`/`R4`/`R8`/`WROVER`), and GPIO14 on ESP32-C61 PSRAM |
 | **Input-Only Pins** | Rejects output/open-drain assignments to GPIO34–39 (ESP32) or GPIO46 (ESP32-S2 only; S3 GPIO46 is bidirectional strapping) |
 | **Non-Exposed Pins** | Rejects pins not physically bonded on the module (GPIO20, 24, 28–31, 37, 38 on WROOM-32) |
+| **Native USB & Built-In Silicon Checks** | Warns when non-USB peripherals claim native USB D-/D+ pins; rejects `usb_host`/`usb_device`, `touch`, `dac`, `pcnt`, `rmt`, `sdm`, `twai`, `can_fd`, `ana_cmpr`, or `parlio` on chips or pins lacking hardware support |
 | **LEDC & Current Budget** | Enforces variant-specific LEDC PWM limits (6/8/16 ch) and warns/blocks near the 200mA GPIO limit |
 
 ## Reference Documentation
@@ -158,22 +164,24 @@ The plugin includes structured reference docs that Claude loads on demand:
 ```
 ESP32-AI-Agent-Skill/
 ├── .claude-plugin/
-│   └── plugin.json           # Plugin metadata (v2.1.0)
+│   └── plugin.json           # Plugin metadata (v2.2.0)
 ├── skills/
 │   └── esp32/
 │       └── SKILL.md          # Main skill (auto-activates on ESP32 topics)
 ├── references/               # Loaded on demand by the skill
+│   ├── builtin-tools-and-bom-savings.md  # Built-in ESP32 tools, 12-SoC matrix & part replacements
 │   ├── frameworks-and-ecosystem.md  # ESP-IDF v5.5/v6.0, Arduino v3.3, pioarduino, esp-hal 1.0
 │   ├── faq/                  # Symptom-to-fix notes from Espressif ESP-FAQ
 │   ├── platforms/            # GPIO databases, pin specifics
 │   ├── esp32*/               # Per-variant spec sheets (12 SoCs)
 │   ├── lvgl/                 # LVGL v8.2–v9.6
 │   └── waveshare/            # Waveshare boards (S3, C6, C5, P4) and displays
-├── scripts/                  # Validation and modern code generation (11 variants)
+├── scripts/                  # Validation, feature checking, and modern code generation
+│   ├── check_features.py     # 12-SoC built-in feature & BOM-replacement checker
 │   ├── validate_pinmap.py
 │   ├── generate_config.py
 │   └── platforms/
-└── tests/                    # 191 automated tests
+└── tests/                    # Automated pytest suite
 ```
 
 ## Testing

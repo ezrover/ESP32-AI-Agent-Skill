@@ -356,9 +356,8 @@ Other formats exist (7E1, 8E1, etc.) but 8N1 covers 95%+ of use cases.
 - Kernel driver handles protocol automatically
 
 **ESP32:**
-- Any GPIO can be used via OneWire library
+- Any GPIO can be used via OneWire library (Arduino) or hardware **RMT** (`espressif/onewire_bus`, `esp_driver_rmt` in ESP-IDF v5.5+/v6.0, on all chips except C2/C61)
 - GPIO4 is common convention
-- Requires software library (no hardware peripheral)
 
 ---
 
@@ -410,10 +409,11 @@ Other formats exist (7E1, 8E1, etc.) but 8N1 covers 95%+ of use cases.
 - Uses SocketCAN interface
 
 **ESP32:**
-- Built-in TWAI controller (CAN 2.0B compatible across ESP32/S2/S3/C3/C6/H2/P4; **CAN FD** supported on **ESP32-C5**)
+- Built-in TWAI controller (CAN 2.0B compatible across ESP32/S2/S3/C3/C6/H2/P4; **CAN FD** supported on **ESP32-C5, ESP32-H4, and ESP32-S31**; omitted on C2/C61)
 - Only needs external transceiver (e.g., SN65HVD230 or TJA1051T/3 for 3.3V)
 - Common pins: GPIO4 (TX), GPIO5 (RX) — but any output/input GPIO works via GPIO matrix
 - ESP-IDF (`esp_driver_twai`) and Arduino libraries available
+- For built-in USB-OTG, ESP-NOW, Bluetooth HID, Capacitive Touch, SDM, Analog Comparator, and ETM, see `references/builtin-tools-and-bom-savings.md`
 
 ---
 

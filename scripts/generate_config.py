@@ -16,6 +16,23 @@ import sys
 
 from platforms import get_platform
 
+# Ensure UTF-8 output on Windows Git Bash / narrow consoles
+if hasattr(sys.stdin, "reconfigure"):
+    try:
+        sys.stdin.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+if hasattr(sys.stderr, "reconfigure"):
+    try:
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate ESP32 boilerplate code.")
@@ -31,7 +48,7 @@ def parse_args() -> argparse.Namespace:
 def read_input(input_file):
     """Read JSON input from file or stdin."""
     if input_file:
-        with open(input_file, "r") as f:
+        with open(input_file, "r", encoding="utf-8") as f:
             return json.load(f)
     if sys.stdin.isatty():
         print("Error: No input file specified and stdin is a terminal. "
