@@ -39,7 +39,7 @@ Understand the complex memory hierarchy managed by the MMU:
 * **DRAM (Data RAM):** Holds standard variables and the heap. Single-byte accessible (`MALLOC_CAP_8BIT`).
 * **IRAM (Instruction RAM):** Strictly holds executable code operating at full CPU speed. Code handling interrupts or flash writes MUST reside here. Generic access requires 32-bit alignment (`MALLOC_CAP_32BIT`).
 * **D/IRAM:** Flexible RAM usable dynamically on both data and instruction buses.
-* **RTC Memory:** Fast memory runs the ULP coprocessor; Slow memory holds `RTC_DATA_ATTR` variables during Deep Sleep.
+* **RTC Memory:** On the original ESP32, Slow memory holds the ULP program and `RTC_DATA_ATTR` variables across Deep Sleep; Fast memory can hold the wake stub and other `RTC_FAST_ATTR` data.
 * **PSRAM (Pseudo-Static RAM):** External/integrated RAM mapped to virtual address space for heavy workloads.
 * **Heap Allocation:** Use capabilities-based allocation: `heap_caps_malloc(size, MALLOC_CAP_DMA)` for hardware DMA, `MALLOC_CAP_SPIRAM` for external PSRAM, and `MALLOC_CAP_SIMD` for 16-byte aligned SIMD operations.
 
@@ -61,7 +61,7 @@ Understand the complex memory hierarchy managed by the MMU:
 ### Specialized Peripherals & Accelerators
 * **Comm Interfaces:** I2S (digital audio/PDM), TWAI (CAN 2.0B bus), USB-OTG (S2/S3 Host/Device), USB-Serial/JTAG (C3, C6, S3, H2 direct OpenOCD debug).
 * **Motor/Lighting:** LEDC (Hardware PWM), MCPWM (Advanced BLDC driving, dead-time), PCNT (Quadrature encoders).
-* **P-Series / S-Series Accelerators:** Hardware JPEG/H.264 codecs, ISP for MIPI cameras, PPA pixel blending, GDMA engines, Crypto/TRNG accelerators for Secure Boot.
+* **P4 / S31 / S3 Accelerators:** Hardware JPEG (P4, S31), H.264 encode (P4), ISP for MIPI cameras (P4), PPA pixel blending (P4, S31); GDMA and crypto/TRNG on all three. S3 has no hardware JPEG, H.264, ISP or PPA.
 
 ---
 
@@ -111,7 +111,7 @@ ESP32 reads the state of five GPIO pins at boot to determine operating mode. The
 ## 5. ADC2/WiFi Conflict Explained
 
 ### The Problem
-ADC2 shares internal hardware resources with the WiFi RF calibration and transmission circuits. When WiFi (or Bluetooth on original ESP32) is active, ADC2 readings are unreliable or completely invalid.
+ADC2 shares internal hardware resources with the WiFi RF calibration and transmission circuits. When WiFi is active, ADC2 readings are unreliable or completely invalid.
 
 ### ADC1 Channels (Always Safe)
 ADC1 has its own dedicated hardware and works regardless of WiFi state:

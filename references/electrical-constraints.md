@@ -44,7 +44,7 @@
 |-----------|--------------|-------|
 | Logic voltage | 3.3V | 3.3V |
 | Max per-pin current | 16mA source/sink | 40mA max (20mA recommended) |
-| Aggregate GPIO current | **50mA total** | ~1200mA total (chip limit) |
+| Aggregate GPIO current | **50mA total** | ~1200mA total (cumulative IO rating) |
 | 5V tolerant | **NO** | **NO** |
 | Internal pull-up | ~50kΩ | ~45kΩ typical |
 | Internal pull-down | ~50kΩ | ~45kΩ typical |
@@ -118,7 +118,7 @@
 |------------|-------|-------|
 | Per-pin max | 40mA | Absolute maximum |
 | Per-pin recommended | 20mA | For reliability/longevity |
-| Total chip | ~1200mA | Includes WiFi, BT, CPU |
+| Cumulative IO output | ~1200mA | Datasheet rating for all output pins together, not the chip's own draw; size the 3.3V supply for ≥500mA |
 
 ### Power Consumption
 
@@ -371,7 +371,7 @@ Standard: 4.7kΩ for I2C/1-Wire, 10kΩ for buttons
 | Platform | Per Pin | Total GPIO |
 |----------|---------|------------|
 | Raspberry Pi | 16mA | **50mA** |
-| ESP32 | 20mA recommended | ~1200mA chip total |
+| ESP32 | 20mA recommended | ~1200mA cumulative IO rating |
 
 ### Voltage Summary
 

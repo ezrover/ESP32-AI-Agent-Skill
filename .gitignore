@@ -61,3 +61,6 @@ scripts/.DS_Store
 references/.DS_Store
 .DS_Store
 **/.DS_Store
+
+# Local scratch and backups
+.archive/

@@ -30,6 +30,7 @@ Once installed, Claude automatically activates this plugin when you work on ESP3
 - **GPIO validation** across **11 variants** catching strapping pin traps, ADC2/Wi-Fi conflicts, flash pin violations, ESP32-S3 Octal PSRAM (GPIO33–37) conflicts, and input-only pin misuse
 - **Modern code generation** for **Arduino-ESP32 v3.x** (`ledcAttach`, `Wire`, `SPI`) and **ESP-IDF v5.5 LTS / v6.0** (`driver/i2c_master.h`, `esp_adc/adc_oneshot.h`, `ADC_ATTEN_DB_12`, decoupled `esp_driver_*` CMake `REQUIRES` hints)
 - **Ecosystem & framework references** covering ESP-IDF v5.5/v6.0, Arduino-ESP32 v3.3.x, PlatformIO (`pioarduino`), `esptool` v5, `esp-rs/esp-hal` 1.0, MicroPython, CircuitPython, ESPHome, and Zephyr
+- **Troubleshooting references** (`references/faq/`) distilled from Espressif's ESP-FAQ: build, flash and boot faults, panics, Wi-Fi and Bluetooth, peripherals, storage, networking and production
 - **LVGL references** for versions **8.2 through 9.6** (final v9 stability release) with API docs, widget catalogs, migration guides, and `esp_lvgl_port` `^2.9.3` integration
 - **Waveshare board references** for **70+ dev boards and LCD/AMOLED/MIPI-DSI displays** including ESP32-S3, ESP32-C6, ESP32-C5, and ESP32-P4 series
 
@@ -157,12 +158,13 @@ The plugin includes structured reference docs that Claude loads on demand:
 ```
 ESP32-AI-Agent-Skill/
 ├── .claude-plugin/
-│   └── plugin.json           # Plugin metadata (v2.0.0)
+│   └── plugin.json           # Plugin metadata (v2.1.0)
 ├── skills/
 │   └── esp32/
 │       └── SKILL.md          # Main skill (auto-activates on ESP32 topics)
 ├── references/               # Loaded on demand by the skill
 │   ├── frameworks-and-ecosystem.md  # ESP-IDF v5.5/v6.0, Arduino v3.3, pioarduino, esp-hal 1.0
+│   ├── faq/                  # Symptom-to-fix notes from Espressif ESP-FAQ
 │   ├── platforms/            # GPIO databases, pin specifics
 │   ├── esp32*/               # Per-variant spec sheets (12 SoCs)
 │   ├── lvgl/                 # LVGL v8.2–v9.6

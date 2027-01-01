@@ -126,7 +126,7 @@ These pins are hardwired to the SPI flash chip on all ESP32 modules:
 | WROOM-32 | Usable | Usable | No PSRAM on module |
 | WROVER | Reserved | Reserved | Connected to PSRAM |
 | WROVER-B | Reserved | Reserved | Connected to PSRAM |
-| WROOM-32E | Usable | Usable | No PSRAM on module |
+| WROOM-32E | Usable | Usable | No PSRAM; variants with embedded PSRAM (`-N*R2`) use GPIO16 |
 
 **Rule:** Always check module type. If using WROVER, avoid GPIO16/17.
 
@@ -260,7 +260,7 @@ ESP32 PWM uses the LEDC peripheral, which can output to any GPIO:
 | ADC2_CH8 | GPIO25 | Also DAC1 |
 | ADC2_CH9 | GPIO26 | Also DAC2 |
 
-**Warning:** ADC2 returns invalid readings when WiFi or Bluetooth is active. See esp32-specifics.md for details.
+**Warning:** ADC2 returns invalid readings when WiFi is active (Bluetooth alone does not claim ADC2). See esp32-specifics.md for details.
 
 ---
 

@@ -1,7 +1,7 @@
 {
   "name": "ESP32",
   "description": "Expert ESP32 embedded systems guidance — chip selection across 12 Espressif SoCs (ESP32 through P4/C5/C61/H4/S31), GPIO validation across 11 variants (including S3 Octal PSRAM), modern ESP-IDF v5.5/v6.0 & Arduino v3.3 code generation, LVGL v8.2-v9.6 UI, and 70+ Waveshare board references.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": {
     "name": "ezrover",
     "url": "https://github.com/ezrover"

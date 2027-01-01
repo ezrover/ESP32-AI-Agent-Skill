@@ -452,7 +452,7 @@ Other formats exist (7E1, 8E1, etc.) but 8N1 covers 95%+ of use cases.
 | 0 dB | `ADC_ATTEN_DB_0` | 0–1.1V (approx.) | Highest accuracy |
 | 2.5 dB | `ADC_ATTEN_DB_2_5` | 0–1.5V | |
 | 6 dB | `ADC_ATTEN_DB_6` | 0–2.2V | |
-| 12 dB | `ADC_ATTEN_DB_12` *(replaces deprecated `ADC_ATTEN_DB_11`)* | 0–3.1V/3.3V | Full range; use `adc_cali` (`esp_adc/adc_cali.h`) or `analogReadMilliVolts()` |
+| 12 dB | `ADC_ATTEN_DB_12` *(replaces deprecated `ADC_ATTEN_DB_11`)* | about 0–2.45V (ESP32) to 0–3.1V (S3), chip-dependent | Saturates below 3.3V on several chips, check the datasheet; use `adc_cali` (`esp_adc/adc_cali.h`) or `analogReadMilliVolts()` |
 
 *Note: In ESP-IDF v5.0+ and v6.0, use `esp_adc/adc_oneshot.h` (or `esp_adc/adc_continuous.h`) with CMake `REQUIRES esp_adc`. Legacy `driver/adc.h` was removed in ESP-IDF v6.0.*
 

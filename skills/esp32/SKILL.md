@@ -1,7 +1,7 @@
 ---
 name: esp32
-description: Expert Embedded Systems guidance for ESP32 hardware, ESP-IDF v5.5/v6.0 firmware, Arduino-ESP32 v3.3.x, PlatformIO (pioarduino), and Rust esp-hal 1.0 projects. Covers 12 Espressif SoCs (ESP32, S2, S3, C2, C3, C5, C6, C61, H2, H4, P4, S31), memory management (MMU, Quad/Octal PSRAM), anti-bricking safety validations (GPIO12/GPIO45 traps, S3 Octal PSRAM GPIO33-37), LVGL v8.2-v9.6 displays, and Waveshare boards. Use when user mentions ESP32, ESP-IDF, PlatformIO, pioarduino, Arduino-ESP32, esp-hal, embedded systems with Espressif chips, GPIO configuration, LVGL displays, or Waveshare boards.
-version: 2.0.0
+description: Expert Embedded Systems guidance for ESP32 hardware, ESP-IDF v5.5/v6.0 firmware, Arduino-ESP32 v3.3.x, PlatformIO (pioarduino), and Rust esp-hal 1.0 projects. Covers 12 Espressif SoCs (ESP32, S2, S3, C2, C3, C5, C6, C61, H2, H4, P4, S31), memory management (MMU, Quad/Octal PSRAM), anti-bricking safety validations (GPIO12/GPIO45 traps, S3 Octal PSRAM GPIO33-37), LVGL v8.2-v9.6 displays, Waveshare boards, and troubleshooting build, flash, boot, crash and wireless faults. Use when user mentions ESP32, ESP-IDF, PlatformIO, pioarduino, Arduino-ESP32, esp-hal, embedded systems with Espressif chips, GPIO configuration, LVGL displays, or Waveshare boards.
+version: 2.1.0
 ---
 
 # ESP32 Master Embedded Engineering Agent
@@ -19,6 +19,7 @@ ALWAYS load the platform pin database. Load other files only when their trigger 
 | `references/frameworks-and-ecosystem.md` | ESP-IDF v5.5/v6.0 migration, Arduino-ESP32 v3.x, PlatformIO/`pioarduino`, `esptool` v5, `esp-hosted-mcu`, `esp-matter`, `esp-dl`, `esp-sr`, Rust `esp-hal` 1.0, MicroPython, CircuitPython, ESPHome, Zephyr |
 | `references/protocol-quick-ref.md` | Any protocol mentioned: I2C, I3C, SPI, UART, PWM, 1-Wire, CAN/TWAI/CAN FD, ADC, DAC |
 | `references/electrical-constraints.md` | Current limits, voltage levels, pull-ups/pull-downs, level shifting, power supply mentioned |
+| `references/faq/README.md` | Something fails or misbehaves (build, flash, boot, panic, reset, Wi-Fi/BLE, OTA, peripheral, PSRAM, TLS) or a "can ESP32 do X / what is the limit" question — then load the one matching file |
 | `references/common-devices.md` | Specific sensor, module, display, or breakout board mentioned |
 | `references/esp32/specs.md` | Original ESP32 variant specifics |
 | `references/esp32-s2/specs.md` | ESP32-S2 variant specifics |
@@ -83,11 +84,12 @@ Actively protect hardware from destructive configurations:
 ## 6. Core Workflow
 
 1. **Parse:** Extract MCU variant, module (`WROOM`/`WROVER`/`N8R8`/`N16R8`/`OCTAL_PSRAM`), protocols, and framework.
-2. **Detect:** Identify conflicts (ADC2/Wi-Fi, Strapping pins, Flash pins, Octal PSRAM GPIO33–37, Input-only pins, UART0/USB overlap).
-3. **Load:** Read triggered references from `references/`.
-4. **Generate:** Assign pins using GPIO Matrix flexibility. Prefer conventional defaults unless conflicts exist.
-5. **Validate:** Invoke `scripts/validate_pinmap.py` to check electrical, PSRAM, and boot-time constraints.
-6. **Output:** Provide Assignment Table, `CMakeLists.txt` / `sdkconfig` / `idf_component.yml` snippets, and modern Framework-specific Init Code.
+2. **Diagnose (for faults):** Search `references/faq/` for the exact log line or error code before proposing a fix.
+3. **Detect:** Identify conflicts (ADC2/Wi-Fi, Strapping pins, Flash pins, Octal PSRAM GPIO33–37, Input-only pins, UART0/USB overlap).
+4. **Load:** Read triggered references from `references/`.
+5. **Generate:** Assign pins using GPIO Matrix flexibility. Prefer conventional defaults unless conflicts exist.
+6. **Validate:** Invoke `scripts/validate_pinmap.py` to check electrical, PSRAM, and boot-time constraints.
+7. **Output:** Provide Assignment Table, `CMakeLists.txt` / `sdkconfig` / `idf_component.yml` snippets, and modern Framework-specific Init Code.
 
 ## 7. Script Interface
 

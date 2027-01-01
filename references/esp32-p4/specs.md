@@ -11,7 +11,7 @@
 ## 2. Memory & Storage
 - **SRAM:** **768 KB** HP L2 SRAM + **32 KB** LP SRAM + **8 KB** TCM (Tightly Coupled Memory).
 - **ROM:** 128 KB HP ROM + 16 KB LP ROM.
-- **PSRAM:** **16 MB or 32 MB** high-speed in-package **Hex/Octal PSRAM** (up to 200 MHz, 32 MB on ESP32-P4NRW32).
+- **PSRAM:** **16 MB or 32 MB** high-speed in-package **Hex/Octal PSRAM** (up to 200 MHz on chip revisions below v3.0, 250 MHz on v3.0+; 32 MB on ESP32-P4NRW32).
 - **Flash:** External SPI NOR flash (commonly 16 MB or 32 MB on dev boards) connected to dedicated flash pads.
 
 ## 3. Peripheral Mapping
@@ -35,8 +35,9 @@
   - `GPIO36`: ROM message printing control.
   - `GPIO34`: JTAG signal source selection.
   - All 5 strapping pins are usable as normal GPIOs after boot, but note `GPIO37`/`GPIO38` are also default `UART0` TX/RX.
-- **USB-Serial/JTAG:** `GPIO24` (D-) / `GPIO25` (D+) (separate from dedicated USB 2.0 HS OTG pins).
+- **USB-Serial/JTAG:** `GPIO24` (D-) / `GPIO25` (D+) (separate from dedicated USB 2.0 HS OTG pins). A Full-Speed OTG controller is also available on `GPIO26`/`GPIO27`.
 - **Internal LDOs & Power Domains:** ESP32-P4 includes programmable internal LDOs (e.g., for MIPI PHY and SDIO 3.0 voltage switching). Always configure LDO channels (`esp_ldo_acquire_channel`) in firmware before initializing MIPI-DSI/CSI or SDMMC.
 - **Thermal & Power:** Higher power consumption under dual-core 360–400 MHz + H.264/MIPI load; provide adequate 3.3V supply (≥1A recommended) and thermal dissipation.
 - **LVGL Alignment Rule:** When using PPA acceleration, set `CONFIG_LV_DRAW_BUF_ALIGN=64` to match cache line size.
 - **Framework Support:** Full support in **ESP-IDF v5.4 / v5.5 LTS / v6.0**, **Arduino-ESP32 v3.3.x**, **MicroPython**, **CircuitPython**, **ESPHome** (`esp32_hosted`), and **Zephyr**.
+- **Chip revision:** revisions below v3.0 need `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y` and v3.x needs it off; one binary does not cover both, and the default changes between IDF releases.

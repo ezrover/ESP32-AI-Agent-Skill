@@ -19,7 +19,7 @@
 - **Touch:** 14 capacitive touch channels (`GPIO1`–`14`).
 - **USB:** Native USB 1.1 OTG Full-Speed (`GPIO19` D-, `GPIO20` D+).
 - **Hardware PWM:** LEDC (**8 low-speed channels**).
-- **Connectivity:** 2× UART (`UART0` default TX=`GPIO43`, RX=`GPIO44`), 2× I2C, 2× user SPI (SPI2/SPI3), 1× I2S, LCD_CAM (I80/DVP), TWAI (CAN 2.0B), RMT, PCNT.
+- **Connectivity:** 2× UART (`UART0` default TX=`GPIO43`, RX=`GPIO44`), 2× I2C, 2× user SPI (SPI2/SPI3), 1× I2S, I80 LCD / DVP camera through I2S0 LCD mode (no LCD_CAM block), TWAI (CAN 2.0B), RMT, PCNT.
 
 ## 4. Hardware Safety & Constraints
 - **Flash Voltage Trap (CRITICAL):** `GPIO45` selects `VDD_SPI` flash voltage (LOW = 3.3V, HIGH = 1.8V). Ensure external circuitry keeps `GPIO45` LOW at boot.

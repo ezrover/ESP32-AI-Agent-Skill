@@ -10,7 +10,7 @@
 ## 2. Memory & Storage
 - **SRAM:** 520 KB internal (DRAM + IRAM) + 16 KB RTC SRAM.
 - **ROM:** 448 KB.
-- **PSRAM:** Supports external Quad SPI PSRAM (4–8 MB on **WROVER** modules; reserves `GPIO16`/`17`).
+- **PSRAM:** Supports external Quad SPI PSRAM (4–8 MB on **WROVER** modules; reserves `GPIO16`/`17`). Only 4 MB is directly mapped; more needs the himem bank-switching API.
 
 ## 3. Peripheral Mapping
 - **GPIO Count:** 34 GPIOs on the chip (`GPIO0`–`19`, `21`–`23`, `25`–`27`, `32`–`39`; `GPIO24` and `28`–`31` are absent from silicon, and `GPIO20` is only available on PICO-V3); WROOM-32/WROVER-32 modules do not expose `GPIO37` or `38`, and `GPIO6`–`11` are reserved for SPI flash.
